@@ -1,6 +1,12 @@
 //! Shared motion sampling for players and NPCs, independent of callback frequency.
 use crate::unity::Vec3;
 use std::time::Instant;
+
+const MIN_SAMPLE_INTERVAL: f32 = 0.016;
+const MAX_SAMPLE_INTERVAL: f32 = 0.1;
+const MAX_TARGET_SPEED: f32 = 25.0;
+const MAX_TARGET_ACCELERATION: f32 = 20.0;
+
 #[derive(Default)]
 pub struct Motion {
     position: Option<Vec3>,
@@ -16,11 +22,14 @@ impl Motion {
                 return;
             };
             let dt = elapsed.as_secs_f32();
-            if dt < 0.016 {
+            if dt < MIN_SAMPLE_INTERVAL {
                 return;
             }
             let measured = position.sub(previous).scale(1.0 / dt);
-            if dt <= 0.25 && measured.len().is_finite() && measured.len() <= 50.0 {
+            if dt <= MAX_SAMPLE_INTERVAL
+                && measured.len().is_finite()
+                && measured.len() <= MAX_TARGET_SPEED
+            {
                 self.velocity = self.velocity.lerp(measured, 0.35);
                 // Differentiating smoothed velocity invents acceleration while the
                 // filter catches up, even when measured speed is constant.
@@ -28,7 +37,7 @@ impl Motion {
                     measured.sub(previous).scale(1.0 / dt)
                 });
                 self.measured_velocity = Some(measured);
-                self.acceleration = if acceleration.len() <= 60.0 {
+                self.acceleration = if acceleration.len() <= MAX_TARGET_ACCELERATION {
                     self.acceleration.lerp(acceleration, 0.2)
                 } else {
                     Vec3::default()

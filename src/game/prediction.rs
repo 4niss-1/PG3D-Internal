@@ -1,6 +1,8 @@
 use crate::unity::Vec3;
 
 const MAX_FLIGHT_TIME: f32 = 3.0;
+/// Bound motion lead when projectile flight time or sampled target motion is unreliable.
+const MAX_TARGET_LEAD: f32 = 12.0;
 
 pub fn extrapolate(position: Vec3, velocity: Vec3, seconds: f32) -> Vec3 {
     if !seconds.is_finite() || !velocity.len().is_finite() {
@@ -61,10 +63,16 @@ pub fn predict_intercept_accelerated(
     let aim_at = |time: f32| {
         let horizon = time.min(0.35);
         let displacement = horizon * (time - 0.5 * horizon);
-        target
-            .add(velocity.scale(time))
-            .add(acceleration.scale(displacement))
-            .add_y(0.5 * gravity * time * time)
+        let target_motion = velocity.scale(time).add(acceleration.scale(displacement));
+        let motion_len = target_motion.len();
+        let target_motion = if !motion_len.is_finite() {
+            Vec3::default()
+        } else if motion_len > MAX_TARGET_LEAD {
+            target_motion.scale(MAX_TARGET_LEAD / motion_len)
+        } else {
+            target_motion
+        };
+        target.add(target_motion).add_y(0.5 * gravity * time * time)
     };
     if gravity == 0.0 && acceleration.len_sq() < 1e-8 {
         return solve_linear_intercept_time(target.sub(origin), velocity, speed)
