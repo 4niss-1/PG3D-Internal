@@ -1,5 +1,5 @@
 use super::enum_combo;
-use crate::core::config::{self, AimKey, AimMode, AimProfile, Config, HitboxKind, WeaponCategory};
+use crate::config::{self, AimKey, AimMode, AimProfile, Config, HitboxKind, WeaponCategory};
 use crate::core::constants::{
     AIM_FOV_MAX, AIM_FOV_MIN, AIM_SPEED_MAX, AIM_SPEED_MIN, AUTO_FIRE_DELAY_MAX,
     AUTO_FIRE_DELAY_MIN, RAGE_MIN_DAMAGE_MAX, RAGE_MIN_DAMAGE_MIN,

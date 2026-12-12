@@ -41,6 +41,44 @@ for import commands.
 5. Run `bash scripts/check.sh`, including the generated-reference check. Test runtime behavior separately: compilation and pure tests cannot verify that a renamed game method still performs the intended action.
 6. Verify ordinary modes and Battle Royale, scene unload, reconnect/kick, config reload, feature disable, and hook teardown. Never use raw pointers remembered from a previous scene.
 
+## Revision 2026-12-12
+
+Current binary: `3810927108fa5ea4904be67753d527723e32916c2060eaa94896c1f0816d1dd4`.
+Current metadata: `75ec3914b63d42e7eadd304789e5e8985f53be06acd1caa2511afa82511ac729`.
+The matching SDK contains 23,707 declaration files. Earlier native addresses in
+this document describe their explicitly named historical revisions.
+
+Fields were matched within their declaring types using layout, staticness and
+type signatures. Renamed method contracts retain their exact current declarations
+in `scripts/sdk_tools/contracts.json`. Ambiguous attack methods were identified
+through the native dispatcher and its WeaponSounds flag branches; matching arity
+alone was not used to select them.
+
+| Binding | Current RVA | Native evidence |
+| --- | --- | --- |
+| FPS predicate | `0xA745B0` | Control mode at +0x38 equals FPS (1) |
+| TPS predicate | `0xA78020` | Same mode equals TPS (2) |
+| Scope sensitivity | `0x9728D0` | Base sensitivity multiplied by the scope factor |
+| Scope factor | `0x972200` | Weapon override and scope-mode factors |
+| Equipped weapon | `0x20B1250` | Selects ordinary or alternate weapon getter |
+| Bullet layer mask | `0x208A870` | Native layer-name queries and 0x7FFFFFFB mask |
+| Spawn protection | `0x209E890` | Player flag +0x8D1 and shared protection setting |
+| Projectile force | `0x2246A80` | startForce +0x64 with weapon and force multipliers |
+| Bullet emission | `0x20A4100` | Native bulletBreakout/bulletSuperBreakout queries |
+| Ballistic emission | `0x20B79E0` | Calls BallisticBulletsController.CreateBullet |
+| Railgun emission | `0x2060070` | Railgun branch of native attack dispatcher |
+| Shocker emission | `0x20341B0` | Shocker branch (+0x58C) |
+| Orbital emission | `0x209EE60` | Orbital branch (+0x20C) |
+| Dash emission | `0x20B9D30` | Dash branch (+0x348) |
+| Storm emission | `0x203A620` | Storm branch (+0x39C) |
+| Flame emission | `0x205B6A0` | Flame branch (+0x414) |
+| Wallbreak effect query | `0xA1D360` | Local effect-manager query with effect enum 33 |
+| Ballistic FixedUpdate / StartBullet | `0x2284B10` / `0x2284EE0` | Current metadata entrypoints; value arguments remain indirect on Win64 |
+
+Metadata compatibility and host tests do not establish live gameplay correctness.
+Smoke-test Aim, thirdperson, respawn, match transitions and native shot credit
+before publishing a runtime compatibility claim.
+
 ## Verified scope calculations
 
 Static analysis of GameAssembly SHA-256 `cad26155732b1b4226462a0bb81ab2f73485e42cca0346d8a70369aac5c48644`:
@@ -130,7 +168,7 @@ Generated SDK references omit field initializer values: declarations and storage
 offsets are sufficient for binding work, while opaque embedded constants may
 contain material that should not be republished. Enum values remain available.
 
-## Double Tap
+## Multi Shot
 
 The old `isBurstShooting/countShootInBurst` override scheduled a burst rather than
 a simultaneous pair. The subsequent `isShotGun/countShots` override affected only
@@ -138,10 +176,11 @@ ordinary bullet paths and excluded Prototype and other railguns. Both overrides
 have been removed.
 
 The current implementation hooks accepted native emissions, after input/cooldown
-selection, and calls the original trampoline twice in the same callback. The
-shared thread-local emission scope bounds duplication across nested paths; neither
-trampoline calls the detour again. Native weapon flags and pellet counts are not
-changed. The installed hooks are logged, and Aim checks enabled hook capabilities.
+selection, and calls the original trampoline up to the configured count in the
+same callback. The shared thread-local emission scope bounds repeats across nested
+paths; native emissions do not call the detour again. Native weapon flags and
+pellet counts are not changed. The installed hooks are logged, and Aim checks
+enabled hook capabilities.
 
 Bindings for binary revision `c0ff64be…`:
 
@@ -164,23 +203,26 @@ second object without those later steps; cloning a Rocket could also copy its
 PhotonView identity.
 
 The iterator hook preserves its first native prefire wait (state zero). During
-emission it temporarily doubles `countInSeriaBazooka`, zeros
+emission it temporarily multiplies `countInSeriaBazooka` by the configured
+Multi Shot count, zeros
 `stepTimeInSeriaBazooka` and `bazookaDelay`, and calls MoveNext once. Native branches
 at `0x2088A3D` and `0x20898FC` otherwise yield between constructions. A GC handle
-protects the weapon until its parameters are restored. Counts outside 1..=32 are
-left unchanged; a pair is bounded to 64 rockets. Existing multi-rocket series are
-doubled and emitted together, rather than preserving their original spacing.
+protects the weapon until its parameters are restored. Native counts outside
+1..=32 are left unchanged; multiplied series are bounded to 320 rockets. Existing
+multi-rocket series are scaled and emitted together, rather than preserving their
+original spacing.
 
 Only local, live-player attacks are modified. Menu opening, unloading or a weapon
-change can cancel a second synchronous emission. A pending initial rocket delay
+change can cancel a repeated synchronous emission. A pending initial rocket delay
 continues under native coroutine ownership.
 
-The former Two-Shot Kill setting is removed; old config values are ignored.
+The former Two-Shot Kill setting is removed; old config values are ignored. The
+legacy `double_tap` weapon setting maps to 2x Multi Shot when loading old configs.
 Silent aim publishes a follow-up point on a different entity when the primary
-hit is estimated to be lethal and Double Tap is enabled. A thread-local second
-emission flag selects that point during the second `dispatch_pair` call. Weapon
+hit is estimated to be lethal and Multi Shot is enabled. A thread-local second
+emission flag selects that point during a repeated `dispatch_shots` call. Weapon
 modifiers and silent camera alignment are reapplied before each emission. Rocket
-pairs use their native iterator and do not enter that second-emission flag.
+volleys use their native iterator and do not enter that second-emission flag.
 Damage estimates still depend on native modifiers and server behavior.
 
 Host tests establish bounded dispatch, nested suppression, cancellation, unwind
@@ -192,7 +234,7 @@ compatibility with every weapon or a newly added emission path.
 
 Local attack emissions temporarily enable bullet penetration, disable railgun and
 slasher wall stops, and enable storm penetration. GC-retained scopes restore every
-modified flag, including nested and Double Tap calls.
+modified flag, including nested and Multi Shot calls.
 
 The native effect query `丙一丒丄丂丈与东不.丑丛七与不丒丙丝丗`
 (RVA `0x9F8F40`, effect `BreakOutAllWeapons = 33`) bypasses environment damage

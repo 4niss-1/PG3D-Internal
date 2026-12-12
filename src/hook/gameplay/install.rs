@@ -73,20 +73,20 @@ pub fn ensure_installed() {
         );
         let (continuous_emission_addr, continuous_emission_original) = try_hook::<FnPlayerUpdate>(
             sdk.weapon.continuous_emission_ptr,
-            double_tap::continuous as *const () as *mut c_void,
+            multi_shot::continuous as *const () as *mut c_void,
         );
         if continuous_emission_addr != 0 {
             hook_addrs.push(continuous_emission_addr);
         }
-        let (rocket_pair_addr, rocket_pair_original) = try_hook::<FnMoveNext>(
+        let (rocket_multi_shot_addr, rocket_multi_shot_original) = try_hook::<FnMoveNext>(
             sdk.weapon
-                .rocket_pair
+                .rocket_multi_shot
                 .as_ref()
                 .map(|bindings| bindings.move_next_ptr),
-            double_tap::rocket_move_next as *const () as *mut c_void,
+            multi_shot::rocket_move_next as *const () as *mut c_void,
         );
-        if rocket_pair_addr != 0 {
-            hook_addrs.push(rocket_pair_addr);
+        if rocket_multi_shot_addr != 0 {
+            hook_addrs.push(rocket_multi_shot_addr);
         }
         let (wallbang_effect_addr, wallbang_effect_original) =
             try_hook::<wallbang_effect::FnEffectQuery>(
@@ -137,7 +137,7 @@ pub fn ensure_installed() {
         let emission_originals = std::array::from_fn(|index| {
             let (addr, original) = try_hook::<FnEmission>(
                 sdk.weapon.emission_ptrs[index],
-                double_tap::DETOURS[index] as *const () as *mut c_void,
+                multi_shot::DETOURS[index] as *const () as *mut c_void,
             );
             emission_addrs[index] = addr;
             if addr != 0 {
@@ -290,7 +290,7 @@ pub fn ensure_installed() {
             wallbang_ballistic_fixed_update_original,
             wallbang_ballistic_start_bullet_original,
             wallbang_obstruction_original,
-            rocket_pair_original,
+            rocket_multi_shot_original,
             rocket_wallbang_callback_originals,
             continuous_emission_original,
             synch_serialize_orig,
@@ -341,7 +341,7 @@ pub fn ensure_installed() {
         let mut wallbang_effect_enabled = false;
         let mut wallbang_obstruction_enabled = false;
         let mut emission_enabled = [false; EMISSION_COUNT];
-        let mut rocket_pair_enabled = false;
+        let mut rocket_multi_shot_enabled = false;
         let mut continuous_emission_enabled = false;
         if let Some(h) = HOOKS.get() {
             for &addr in &h.hook_addrs {
@@ -355,8 +355,8 @@ pub fn ensure_installed() {
                 if addr == wallbang_obstruction_addr && addr != 0 {
                     wallbang_obstruction_enabled = ok;
                 }
-                if addr == rocket_pair_addr && addr != 0 {
-                    rocket_pair_enabled = ok;
+                if addr == rocket_multi_shot_addr && addr != 0 {
+                    rocket_multi_shot_enabled = ok;
                 }
                 if addr == continuous_emission_addr && addr != 0 {
                     continuous_emission_enabled = ok;
@@ -385,13 +385,13 @@ pub fn ensure_installed() {
                 && wallbang_obstruction_enabled
                 && emission_enabled.iter().all(|enabled| *enabled),
         );
-        commands::set_double_tap_rockets_available(rocket_pair_enabled);
-        commands::set_double_tap_available(
+        commands::set_multi_shot_rockets_available(rocket_multi_shot_enabled);
+        commands::set_multi_shot_available(
             continuous_emission_enabled && emission_enabled.iter().all(|enabled| *enabled),
         );
         crate::core::diagnostics::record_event(|| {
             format!(
-                "[hooks] double_tap emissions={emission_enabled:?} rockets={rocket_pair_enabled}; wallbang effect={wallbang_effect_enabled} obstruction={wallbang_obstruction_enabled}"
+                "[hooks] multi_shot emissions={emission_enabled:?} rockets={rocket_multi_shot_enabled}; wallbang effect={wallbang_effect_enabled} obstruction={wallbang_obstruction_enabled}"
             )
         });
         crate::game::anti_aim::set_network_available(network_enabled);
@@ -422,8 +422,8 @@ pub fn uninstall() -> bool {
         return true;
     }
     commands::set_wallbang_available(false);
-    commands::set_double_tap_available(false);
-    commands::set_double_tap_rockets_available(false);
+    commands::set_multi_shot_available(false);
+    commands::set_multi_shot_rockets_available(false);
     crate::game::hit_sound::stop();
     crate::game::anti_aim::set_network_available(false);
     set_silent_target(None);

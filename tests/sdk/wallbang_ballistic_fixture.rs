@@ -15,7 +15,7 @@ mod il2cpp {
             }
             Some(match (ns, name) {
                 ("", "BallisticBullet") => 1,
-                ("PGCompany.Gui", "丈三丂专丕上丟丄三") => 2,
+                ("PGCompany.Gui", "丅丝丂丑丄丈世丂丌") => 2,
                 ("", "WeaponSounds") => 3,
                 _ => panic!("unexpected class"),
             })
@@ -36,7 +36,7 @@ mod il2cpp {
                     assert_eq!(
                         args,
                         &[
-                            "PGCompany.Gui.丈三丂专丕上丟丄三",
+                            "PGCompany.Gui.丅丝丂丑丄丈世丂丌",
                             "UnityEngine.Vector3",
                             "UnityEngine.Vector3",
                             "UnityEngine.Vector3",
@@ -62,10 +62,10 @@ mod il2cpp {
                 return None;
             }
             Some(match (class, name) {
-                (1, "丁上丟业一丕丝专丝") => 0,
-                (1, "一丕且万丟东丗丒专") => 8,
-                (2, "丏丌丒七丟丌丟专与") => 0,
-                (3, "与万丙丛丗丙丆丌且") => 0,
+                (1, "世丄专上丛丐丝专丅") => 0,
+                (1, "丐丌七丂丁丙丑丑不") => 8,
+                (2, "丒丌丟丏三一丕世上") => 0,
+                (3, "丒丁丆万丌丑世丂丝") => 0,
                 _ => panic!("unexpected field"),
             })
         }
@@ -83,16 +83,16 @@ mod ballistic;
 fn missing_metadata_or_entrypoints_disable_ballistic_bindings() {
     for missing in [
         "BallisticBullet",
-        "丈三丂专丕上丟丄三",
+        "丅丝丂丑丄丈世丂丌",
         "WeaponSounds",
         "FixedUpdate",
         "StartBullet",
         "pointer",
         "null_pointer",
-        "丁上丟业一丕丝专丝",
-        "一丕且万丟东丗丒专",
-        "丏丌丒七丟丌丟专与",
-        "与万丙丛丗丙丆丌且",
+        "世丄专上丛丐丝专丅",
+        "丐丌七丂丁丙丑丑不",
+        "丒丌丟丏三一丕世上",
+        "丒丁丆万丌丑世丂丝",
     ] {
         assert!(
             ballistic::WallbangBallisticBindings::resolve(

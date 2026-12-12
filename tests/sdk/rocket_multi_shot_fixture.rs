@@ -67,8 +67,8 @@ mod memory {
         unsafe { (address as *mut T).write(value) }
     }
 }
-#[path = "../../src/sdk/weapon/rocket_pair.rs"]
-mod rocket_pair;
+#[path = "../../src/sdk/weapon/rocket_multi_shot.rs"]
+mod rocket_multi_shot;
 #[repr(C)]
 struct Weapon {
     count: i32,
@@ -84,7 +84,7 @@ impl Weapon {
 #[test]
 fn native_projectile_loop_gets_two_iterations_without_waits_and_restores_settings() {
     let api = il2cpp::Il2CppApi::default();
-    let bindings = rocket_pair::RocketPairBindings::resolve(&api, 1).unwrap();
+    let bindings = rocket_multi_shot::RocketMultiShotBindings::resolve(&api, 1).unwrap();
     for count in [1, 3, 32] {
         let mut weapon = Weapon {
             count,
@@ -107,7 +107,7 @@ fn native_projectile_loop_gets_two_iterations_without_waits_and_restores_setting
 #[test]
 fn malformed_counts_and_retain_failure_do_not_mutate_weapon() {
     let api = il2cpp::Il2CppApi::default();
-    let bindings = rocket_pair::RocketPairBindings::resolve(&api, 1).unwrap();
+    let bindings = rocket_multi_shot::RocketMultiShotBindings::resolve(&api, 1).unwrap();
     for count in [i32::MIN, -1, 0, 33, i32::MAX] {
         let mut weapon = Weapon {
             count,
@@ -138,16 +138,16 @@ fn missing_metadata_and_null_iterator_are_unavailable() {
         missing: true,
         ..Default::default()
     };
-    assert!(rocket_pair::RocketPairBindings::resolve(&api, 1).is_none());
+    assert!(rocket_multi_shot::RocketMultiShotBindings::resolve(&api, 1).is_none());
     let api = il2cpp::Il2CppApi::default();
-    let bindings = rocket_pair::RocketPairBindings::resolve(&api, 1).unwrap();
+    let bindings = rocket_multi_shot::RocketMultiShotBindings::resolve(&api, 1).unwrap();
     assert!(bindings.context(std::ptr::null_mut()).is_none());
 }
 
 #[test]
 fn initial_native_prefire_wait_is_preserved_then_pair_is_synchronous() {
     let api = il2cpp::Il2CppApi::default();
-    let bindings = rocket_pair::RocketPairBindings::resolve(&api, 1).unwrap();
+    let bindings = rocket_multi_shot::RocketMultiShotBindings::resolve(&api, 1).unwrap();
     let mut weapon = Weapon {
         count: 1,
         interval: 0.1,
@@ -167,7 +167,7 @@ fn initial_native_prefire_wait_is_preserved_then_pair_is_synchronous() {
 #[test]
 fn completed_iterator_never_restarts_a_pair() {
     let api = il2cpp::Il2CppApi::default();
-    let bindings = rocket_pair::RocketPairBindings::resolve(&api, 1).unwrap();
+    let bindings = rocket_multi_shot::RocketMultiShotBindings::resolve(&api, 1).unwrap();
     let mut weapon = Weapon {
         count: 1,
         interval: 0.1,

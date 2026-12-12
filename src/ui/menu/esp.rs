@@ -1,4 +1,4 @@
-use crate::core::config::Config;
+use crate::config::Config;
 use crate::core::constants::{ESP_DIST_MAX, ESP_DIST_MIN};
 use hudhook::imgui::Ui;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 static SELECTED_ESP_CATEGORY: AtomicUsize = AtomicUsize::new(0);
 
 pub(super) fn render_esp_tab(ui: &Ui, cfg: &mut Config) {
-    use crate::core::config::EspConfig;
+    use crate::config::EspConfig;
     let mut selected = SELECTED_ESP_CATEGORY
         .load(Ordering::Relaxed)
         .min(EspConfig::LABELS.len() - 1);

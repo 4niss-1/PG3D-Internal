@@ -71,7 +71,7 @@ impl PlayerSdk {
         !player.is_null() && (self.is_local(player) || self.local_player(api) == Some(player))
     }
 
-    fn damageable(&self, player: Object) -> Option<Object> {
+    pub(crate) fn damageable(&self, player: Object) -> Option<Object> {
         let off = self.damageable_off?;
         let ptr = unsafe { memory::read::<usize>(player as usize + off) };
         if ptr == 0 { None } else { Some(ptr as Object) }

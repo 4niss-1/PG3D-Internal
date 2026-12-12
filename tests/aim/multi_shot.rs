@@ -1,33 +1,35 @@
-use super::double_tap::{dispatch_pair, is_second_shot};
+use super::multi_shot::{dispatch_shots, is_repeated_shot};
 use std::cell::Cell;
 
 #[test]
-fn emits_pair_before_returning_and_never_queues_work() {
+fn emits_configured_shots_before_returning_and_never_queues_work() {
     let mut shots = 0;
-    dispatch_pair(true, || true, || shots += 1);
+    dispatch_shots(true, 2, || true, || shots += 1);
     assert_eq!(shots, 2);
-    dispatch_pair(false, || true, || shots += 1);
+    dispatch_shots(false, 2, || true, || shots += 1);
     assert_eq!(shots, 3);
 }
 
 #[test]
-fn nested_emission_paths_do_not_multiply_the_pair() {
+fn nested_emission_paths_do_not_multiply_the_burst() {
     let mut shots = 0;
-    dispatch_pair(
+    dispatch_shots(
         true,
+        2,
         || true,
         || {
-            dispatch_pair(
+            dispatch_shots(
                 true,
+                2,
                 || true,
                 || {
-                    dispatch_pair(true, || true, || shots += 1);
+                    dispatch_shots(true, 2, || true, || shots += 1);
                 },
             );
         },
     );
     assert_eq!(shots, 2);
-    dispatch_pair(true, || true, || shots += 1);
+    dispatch_shots(true, 2, || true, || shots += 1);
     assert_eq!(shots, 4);
 }
 
@@ -35,8 +37,9 @@ fn nested_emission_paths_do_not_multiply_the_pair() {
 fn weapon_change_unload_or_death_can_cancel_second_emission() {
     let live = Cell::new(true);
     let mut shots = 0;
-    dispatch_pair(
+    dispatch_shots(
         true,
+        2,
         || live.get(),
         || {
             shots += 1;
@@ -49,19 +52,19 @@ fn weapon_change_unload_or_death_can_cancel_second_emission() {
 #[test]
 fn panic_restores_reentry_guard() {
     let result = std::panic::catch_unwind(|| {
-        dispatch_pair(true, || true, || panic!("native fixture failed"));
+        dispatch_shots(true, 2, || true, || panic!("native fixture failed"));
     });
     assert!(result.is_err());
     let mut shots = 0;
-    dispatch_pair(true, || true, || shots += 1);
+    dispatch_shots(true, 2, || true, || shots += 1);
     assert_eq!(shots, 2);
 }
 
 #[test]
-fn second_shot_flag_is_active_only_during_second_emission() {
-    assert!(!is_second_shot());
+fn repeated_shot_flag_is_active_only_during_second_emission() {
+    assert!(!is_repeated_shot());
     let mut flags = Vec::new();
-    dispatch_pair(true, || true, || flags.push(is_second_shot()));
+    dispatch_shots(true, 2, || true, || flags.push(is_repeated_shot()));
     assert_eq!(flags, vec![false, true]);
-    assert!(!is_second_shot());
+    assert!(!is_repeated_shot());
 }

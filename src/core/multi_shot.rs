@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 thread_local! {
     static EMITTING: Cell<bool> = const { Cell::new(false) };
-    static SECOND_SHOT: Cell<bool> = const { Cell::new(false) };
+    static REPEATED_SHOT: Cell<bool> = const { Cell::new(false) };
 }
 
 pub struct EmissionScope {
@@ -29,37 +29,46 @@ impl Drop for EmissionScope {
     }
 }
 
-pub struct SecondShotGuard {
+pub struct RepeatedShotGuard {
     previous: bool,
     _thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 
-impl SecondShotGuard {
+impl RepeatedShotGuard {
     pub fn enter() -> Self {
         Self {
-            previous: SECOND_SHOT.replace(true),
+            previous: REPEATED_SHOT.replace(true),
             _thread: std::marker::PhantomData,
         }
     }
 }
 
-impl Drop for SecondShotGuard {
+impl Drop for RepeatedShotGuard {
     fn drop(&mut self) {
-        SECOND_SHOT.set(self.previous);
+        REPEATED_SHOT.set(self.previous);
     }
 }
 
-pub fn is_second_shot() -> bool {
-    SECOND_SHOT.get()
+pub fn is_repeated_shot() -> bool {
+    REPEATED_SHOT.get()
 }
 
-/// Duplicate an accepted native emission synchronously, at most once across nested paths.
-/// Marks the second emission with `is_second_shot() == true` so silent aim can switch targets.
-pub fn dispatch_pair(enabled: bool, can_repeat: impl FnOnce() -> bool, mut emit: impl FnMut()) {
+/// Emit up to `count` synchronous shots, rechecking eligibility before each repeat.
+pub fn dispatch_shots(
+    enabled: bool,
+    count: usize,
+    mut can_repeat: impl FnMut() -> bool,
+    mut emit: impl FnMut(),
+) {
     let scope = EmissionScope::enter();
     emit();
-    if enabled && scope.outermost() && can_repeat() {
-        let _second = SecondShotGuard::enter();
-        emit();
+    if enabled && scope.outermost() {
+        for _ in 1..count.min(10) {
+            if !can_repeat() {
+                break;
+            }
+            let _repeat = RepeatedShotGuard::enter();
+            emit();
+        }
     }
 }

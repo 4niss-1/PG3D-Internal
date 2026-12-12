@@ -15,7 +15,7 @@ impl ProgressRoadSdk {
         let class = api.class_from_name(game, "", "ProgressRoadView")?;
         let info = api.class_from_name(game, "", "ProgressRoadPointInfoView")?;
         Some(Self {
-            instance: api.field_from_name(class, "<专业东丑丐丘丈丞丟>k__BackingField")?,
+            instance: api.field_from_name(class, "<丛三七七丛世世丆丏>k__BackingField")?,
             animating: api.method_with_signature(class, "get_AnimationInProgress", &[])?,
             current: api.method_with_signature(class, "get_AnimatedProgress", &[])?,
             target: api.method_with_signature(class, "get_TargetedViewProgress", &[])?,

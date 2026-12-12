@@ -103,7 +103,9 @@ impl WorldSdk {
                 body,
                 aim_collider: method("get_aimCollider", 0),
                 head_aim_collider: method("get_headAimCollider", 0),
-                respawning: api.field_offset(class, "isRespawning"),
+                respawning: (name == "BonusPickup")
+                    .then(|| api.field_offset(class, "isRespawning"))
+                    .flatten(),
                 bonus_type,
                 active,
                 picked_up,

@@ -15,19 +15,18 @@ pub struct WallbangEffectBindings {
 impl WallbangEffectBindings {
     pub fn resolve(api: &Il2CppApi, image: Image) -> Option<Self> {
         let player = api.class_from_name(image, "", "Player_move_c")?;
-        let effects = api.class_from_name(image, "", "丙一丒丄丂丈与东不")?;
-        // Verified instance bool query: RVA 0x9F8F40, token 0x0600D457 in
-        // c0ff64be. Resolve the enum overload, never bind by arity alone.
+        let effects = api.class_from_name(image, "", "下且且丒不且丈丗丐")?;
+        // Verified instance bool query: RVA 0xA1D360 in revision 38109271. Resolve the enum overload, never bind by arity alone.
         let query =
-            api.method_with_signature(effects, "丑丛七与不丒丙丝丗", &["丒丏三七业丈上丗丒"])?;
+            api.method_with_signature(effects, "下丙且东业丏丅三不", &["丞丄丁丏下丒丕一一"])?;
         let query_ptr = api.method_pointer(query)?;
         if query_ptr.is_null() {
             return None;
         }
         Some(Self {
             query_ptr,
-            owner: api.field_offset(effects, "业下丁一不东丙丈丛")?,
-            effects: api.field_offset(player, "丄丏上丛上七与丅专")?,
+            owner: api.field_offset(effects, "丗丄万丄丐丙丐丙丟")?,
+            effects: api.field_offset(player, "下丑下丌丝丕丑专丝")?,
         })
     }
 

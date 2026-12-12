@@ -1,5 +1,5 @@
 use super::WeaponSdk;
-use crate::core::config::{PlayerConfig, WeaponConfig};
+use crate::config::{PlayerConfig, WeaponConfig};
 use crate::il2cpp::Object;
 use crate::memory;
 
@@ -35,21 +35,17 @@ impl WeaponSdk {
         if weapon_cfg.no_recoil {
             write(base, self.recoil_coeff_zoom, 0.0_f32);
         }
-        if weapon_cfg.xray_scopes {
-            write(base, self.zoom_xray, true);
-        }
-        if weapon_cfg.better_scope {
-            write(base, self.consider_scope_values, true);
-            write(base, self.scope_circle_radius, 9999.0_f32);
-            write(base, self.scope_points_speed, 0.0_f32);
-            write(base, self.scope_movement_speed, 0.0_f32);
-        }
         if weapon_cfg.instant_charge {
             write(base, self.charge_time, 0.0_f32);
             write(base, self.slowdown_charge_time, 0.0_f32);
         }
-        if weapon_cfg.infinite_ammo {
+        if weapon_cfg.infinite_reserve_ammo {
             write(base, self.is_unlimited_ammo, true);
+        }
+        if weapon_cfg.instant_reload_on_kill {
+            // Native WeaponSounds instant-reload effect; arm it after one qualifying event.
+            write(base, self.instant_reload, true);
+            write(base, self.instant_reload_shot_count, 1_i32);
         }
         if weapon_cfg.criticals {
             write(base, self.first_kill_critical, true);
@@ -60,41 +56,9 @@ impl WeaponSdk {
             write(base, self.ignore_sly_wolf, true);
             write(base, self.ignore_reflector, true);
         }
-        if weapon_cfg.debuffs.poison {
-            write(base, self.is_poisoning, true);
-            write(base, self.poison_count, 10_i32);
-            write(base, self.poison_damage_mult, 2.0_f32);
-            write(base, self.poison_time, 10.0_f32);
-        }
-        if weapon_cfg.debuffs.slowdown {
-            write(base, self.is_slowdown, true);
-            write(base, self.slowdown_coeff, 0.2_f32);
-            write(base, self.slowdown_time, 10.0_f32);
-            write(base, self.is_slowdown_stack, true);
-        }
-        if weapon_cfg.debuffs.charm {
-            write(base, self.is_charm, true);
-        }
-        if weapon_cfg.debuffs.curse {
-            write(base, self.is_cursing, true);
-            write(base, self.curse_time, 10.0_f32);
-            write(base, self.curse_damage_mult, 2.0_f32);
-        }
-        if weapon_cfg.debuffs.stun {
-            write(base, self.is_stun, true);
-            write(base, self.stun_coeff, 0.2_f32);
-            write(base, self.stun_time, 5.0_f32);
-            write(base, self.stun_radius, 15.0_f32);
-        }
-        if weapon_cfg.debuffs.lightning {
-            write(base, self.is_lightning, true);
-        }
 
         if player_cfg.double_jump {
             write(base, self.is_double_jump, true);
-        }
-        if player_cfg.speed_boost {
-            write(base, self.speed_modifier, player_cfg.speed_mult);
         }
         if player_cfg.anti_headshot {
             write(base, self.is_reduced_hs_damage, true);

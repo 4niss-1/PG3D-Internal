@@ -12,7 +12,7 @@ mod raycast;
 #[path = "../../src/features/aim/geometry.rs"]
 mod geometry;
 
-#[path = "../../src/core/double_tap.rs"]
-mod double_tap;
-#[path = "double_tap.rs"]
-mod double_tap_tests;
+#[path = "../../src/core/multi_shot.rs"]
+mod multi_shot;
+#[path = "multi_shot.rs"]
+mod multi_shot_tests;

@@ -1,5 +1,5 @@
 use super::enum_combo;
-use crate::core::config::{AntiAimPitch, AntiAimYaw, Config};
+use crate::config::{AntiAimPitch, AntiAimYaw, Config};
 use crate::core::constants::{SPIN_SPEED_MAX, SPIN_SPEED_MIN};
 use hudhook::imgui::Ui;
 

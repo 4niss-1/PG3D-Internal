@@ -1,4 +1,4 @@
-use crate::core::config::Config;
+use crate::config::Config;
 use crate::core::constants::{FOV_MAX, FOV_MIN, THIRD_PERSON_MAX, THIRD_PERSON_MIN};
 use hudhook::imgui::Ui;
 

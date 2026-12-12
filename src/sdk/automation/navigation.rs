@@ -29,37 +29,37 @@ impl NavigationSdk {
     pub fn resolve(api: &Il2CppApi, game: Image, core: Image) -> Option<Self> {
         let cls = |ns, name| api.class_from_name(game, ns, name);
         let hub = cls("PGCompany.GameModeHub", "GMHMainView")?;
-        let category = cls("PGCompany.GameModeHub", "上一七丟且丗丟世丗")?;
+        let category = cls("PGCompany.GameModeHub", "下丕丈与丅且东丄丟")?;
         let selector = cls("PGCompany.GameModeHub", "GMHCategorySelector")?;
         let category_view = cls("PGCompany.GameModeHub", "GMHCategoryView")?;
         let entity_view = cls("PGCompany.GameModeHub", "GMHEntityView")?;
         let tournament_class = cls("", "GMHCustomViewTournament")?;
         let modes = cls("PGCompany.GameModeHub", "GMHModeSelector")?;
         let mode_map = cls("PGCompany.GameModeHub", "GMHModeMapSelector")?;
-        let mode = cls("PGCompany.GameModeHub", "且丟不丝丐业东丘不")?;
+        let mode = cls("PGCompany.GameModeHub", "三丅丈业丁专丟丟丄")?;
         let tab = cls("PGCompany.GameModeHub", "GMHModeTab")?;
         let loader = cls("", "GMHCustomViewLoader")?;
         Some(Self {
             tournament: super::tournament::TournamentSdk::resolve(api, game),
-            categories: api.field_offset(hub, "业丈丅丌丟丄专丐丁")?,
-            category_modes: api.field_offset(category, "丌丛丏三不万丂丘上")?,
+            categories: api.field_offset(hub, "丘丟与丛七丒丗七东")?,
+            category_modes: api.field_offset(category, "丅上下丂丝丏丞下丟")?,
             category_selector: api.field_offset(hub, "categorySelector")?,
             category_select: api.method_with_signature(category_view, "SelectCategory", &[])?,
             category_views: api.field_offset(selector, "categoryViews")?,
-            view_model: api.method_with_signature(entity_view, "一丈丂丆上业业且万", &[])?,
+            view_model: api.method_with_signature(entity_view, "且丕丙丈丈丈丗丞下", &[])?,
             tournament_class,
             tournament_battle: api.method_with_signature(tournament_class, "U_ToBattle", &[])?,
-            mode_identity: api.field_offset(mode, "丏上不业丐专丁七丗")?,
-            selected_mode: api.field_offset(hub, "与不丝丌东三丞丞丅")?,
+            mode_identity: api.field_offset(mode, "万丟不丌丁丒业丛丗")?,
+            selected_mode: api.field_offset(hub, "一业丟世三三丏丟丄")?,
             mode_map_selector: api.field_offset(hub, "modeMapSelector")?,
-            mode_selector: api.field_offset(mode_map, "丞且与一上丐七丘丞")?,
-            mode_tabs: api.field_offset(modes, "丄丏业丅丘世丘与下")?,
-            tab_model: api.method_from_name(tab, "丄丑丈丗一世下下丑", 0)?,
+            mode_selector: api.field_offset(mode_map, "丈且且业丝专丁丐丗")?,
+            mode_tabs: api.field_offset(modes, "不丛世丆不丑丐万丂")?,
+            tab_model: api.method_from_name(tab, "丄丌丂丗丄七专丅丒", 0)?,
             tab_click: api.method_with_signature(tab, "OnClick", &[])?,
             battle_button: api.field_offset(hub, "buttonBattle")?,
             buttons: super::buttons::ButtonSdk::resolve(api, game, core)?,
             custom_loader: api.field_offset(hub, "customViewLoader")?,
-            custom_view: api.field_offset(loader, "一丁丞丏世且丕三丕")?,
+            custom_view: api.field_offset(loader, "丈万上不丘三上丟丙")?,
         })
     }
     fn identity(&self, model: Object) -> Option<i32> {

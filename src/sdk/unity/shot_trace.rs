@@ -95,7 +95,7 @@ impl ShotTraceSdk {
                 .and_then(|class| api.reflection_type(class))
                 .map(|v| v as usize),
             directional_inside: directional
-                .and_then(|class| api.method_from_name(class, "上与不丅丐丟丁丄万", 1)),
+                .and_then(|class| api.method_from_name(class, "且三丄丟丅三丙业上", 1)),
             charge_shield_type: shield
                 .and_then(|class| api.reflection_type(class))
                 .map(|v| v as usize),

@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use crate::core::config::WeaponCategory;
+use crate::config::WeaponCategory;
 use crate::sdk::weapon::WeaponDamageProfile;
 use crate::unity::Vec3;
 
@@ -42,7 +42,7 @@ pub struct EspSnapshot {
     pub cam_fov_deg: f32,
     pub weapon_category: Option<WeaponCategory>,
     pub weapon_damage: WeaponDamageProfile,
-    pub double_tap_available: bool,
+    pub multi_shot_available: bool,
     pub projectile_speed: f32,
     pub projectile_gravity: f32,
     pub updated_at: Option<Instant>,

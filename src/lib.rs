@@ -1,3 +1,4 @@
+mod config;
 mod core;
 mod features;
 mod game;

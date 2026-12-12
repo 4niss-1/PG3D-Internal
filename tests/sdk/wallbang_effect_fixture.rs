@@ -19,7 +19,7 @@ mod il2cpp {
             }
             match name {
                 "Player_move_c" => Some(1),
-                "丙一丒丄丂丈与东不" => Some(2),
+                "下且且丒不且丈丗丐" => Some(2),
                 _ => panic!("unexpected class"),
             }
         }
@@ -30,8 +30,8 @@ mod il2cpp {
             parameters: &[&str],
         ) -> Option<usize> {
             assert_eq!(class, 2);
-            assert_eq!(name, "丑丛七与不丒丙丝丗");
-            assert_eq!(parameters, &["丒丏三七业丈上丗丒"]);
+            assert_eq!(name, "下丙且东业丏丅三不");
+            assert_eq!(parameters, &["丞丄丁丏下丒丕一一"]);
             (self.missing != Some("method")).then_some(3)
         }
         pub fn method_pointer(&self, method: usize) -> Option<*mut c_void> {
@@ -47,8 +47,8 @@ mod il2cpp {
                 return None;
             }
             match (class, name) {
-                (2, "业下丁一不东丙丈丛") => Some(8),
-                (1, "丄丏上丛上七与丅专") => Some(16),
+                (2, "丗丄万丄丐丙丐丙丟") => Some(8),
+                (1, "下丑下丌丝丕丑专丝") => Some(16),
                 _ => panic!("unexpected field"),
             }
         }
@@ -85,12 +85,12 @@ impl Objects {
 fn resolution_requires_every_exact_metadata_binding() {
     for missing in [
         "Player_move_c",
-        "丙一丒丄丂丈与东不",
+        "下且且丒不且丈丗丐",
         "method",
         "pointer",
         "null_pointer",
-        "业下丁一不东丙丈丛",
-        "丄丏上丛上七与丅专",
+        "丗丄万丄丐丙丐丙丟",
+        "下丑下丌丝丕丑专丝",
     ] {
         let api = il2cpp::Il2CppApi {
             missing: Some(missing),

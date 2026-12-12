@@ -1,5 +1,5 @@
 use super::enum_combo;
-use crate::core::config::{AutoPlayMode, AutomationConfig};
+use crate::config::{AutoPlayMode, AutomationConfig};
 use hudhook::imgui::Ui;
 
 pub(super) fn render_automation(ui: &Ui, automation: &mut AutomationConfig) {

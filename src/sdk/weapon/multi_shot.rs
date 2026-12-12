@@ -9,13 +9,13 @@ pub(super) fn resolve_emissions(
 ) -> [Option<*mut c_void>; EMISSION_COUNT] {
     let class = api.class_from_name(image, "", "Player_move_c");
     [
-        "与丁丄丝丂丒丐丘丘",
-        "下丂下丙下丏东丞上",
-        "丛丏丂丞丏丗丂丂丆",
-        "丑不丂世七丟丁下世",
-        "丙丘丕丝且丒丌且丐",
-        "丏丙丟丁丌丂万丅丗",
-        "一万七丟世丛丘丑丗",
+        "丛与不丛丟丄丌七丛",
+        "丟三丕丗丞丌丁丂丅",
+        "丐丑丈丐业业丐下丑",
+        "丆丒丌丅丈丒丟七丂",
+        "业丒丗下上丘丛业丞",
+        "丟与丂下丌丟丁与丟",
+        "万专丏万不三丘丂三",
     ]
     .map(|name| {
         let method = api.method_with_signature(class?, name, &["WeaponSounds"])?;

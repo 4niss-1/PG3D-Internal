@@ -26,7 +26,7 @@ lock before calling it. Features consume snapshots and publish intent through
 | `src/hook/gameplay` | Hook installation, original callbacks and phase coordination |
 
 Aim settings separate shared types, individual profiles and profile selection in
-`core/config/aim`. Thirdperson separates scene discovery, visibility/restoration,
+`config/aim`. Thirdperson separates scene discovery, visibility/restoration,
 native animation context, visual pose, weapon rendering and camera orbit.
 
 Unity calls, mesh baking and resource retirement run on the game thread. The

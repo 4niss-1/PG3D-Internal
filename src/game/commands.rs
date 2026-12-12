@@ -1,9 +1,10 @@
 //! The render thread publishes intent; game-thread hooks read it. No engine calls.
-use crate::core::double_tap;
+use crate::core::multi_shot;
 use crate::game::prediction;
 use crate::unity::Vec3;
 use parking_lot::RwLock;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 const SILENT_TTL: Duration = Duration::from_millis(120);
@@ -23,7 +24,7 @@ pub struct AimPoint {
 pub struct SilentTarget {
     pub shot_origin: Vec3,
     pub primary: AimPoint,
-    /// Optional second target used during the second bullet of a double-tap when the
+    /// Optional second target used during the second bullet of a multi-shot when the
     /// primary target is already a guaranteed one-bullet kill.
     pub followup: Option<AimPoint>,
     pub prediction_enabled: bool,
@@ -47,7 +48,7 @@ impl SilentTarget {
     }
 
     fn active_point(&self) -> AimPoint {
-        if double_tap::is_second_shot()
+        if multi_shot::is_repeated_shot()
             && let Some(followup) = self.followup
         {
             followup
@@ -94,6 +95,15 @@ impl SilentTarget {
 static FIRE_TARGET: OnceLock<RwLock<Option<Instant>>> = OnceLock::new();
 static VIEW_TARGET: OnceLock<RwLock<Option<(Vec3, f32, Instant)>>> = OnceLock::new();
 static SILENT_TARGET: OnceLock<RwLock<Option<SilentTarget>>> = OnceLock::new();
+static BURST_COUNT: AtomicUsize = AtomicUsize::new(1);
+
+pub fn set_burst_count(count: usize) {
+    BURST_COUNT.store(count.clamp(1, 10), Ordering::Release);
+}
+
+pub fn burst_count() -> usize {
+    BURST_COUNT.load(Ordering::Acquire)
+}
 
 pub fn set_fire_target(active: bool) {
     set_fire_target_from_snapshot(active, Instant::now());
@@ -127,26 +137,26 @@ pub fn silent_target() -> Option<SilentTarget> {
     *SILENT_TARGET.get_or_init(|| RwLock::new(None)).read()
 }
 
-static DOUBLE_TAP_AVAILABLE: std::sync::atomic::AtomicBool =
+static MULTI_SHOT_AVAILABLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-pub fn set_double_tap_available(available: bool) {
-    DOUBLE_TAP_AVAILABLE.store(available, std::sync::atomic::Ordering::Release);
+pub fn set_multi_shot_available(available: bool) {
+    MULTI_SHOT_AVAILABLE.store(available, std::sync::atomic::Ordering::Release);
 }
 
-pub fn double_tap_available() -> bool {
-    DOUBLE_TAP_AVAILABLE.load(std::sync::atomic::Ordering::Acquire)
+pub fn multi_shot_available() -> bool {
+    MULTI_SHOT_AVAILABLE.load(std::sync::atomic::Ordering::Acquire)
 }
 
-static DOUBLE_TAP_ROCKETS_AVAILABLE: std::sync::atomic::AtomicBool =
+static MULTI_SHOT_ROCKETS_AVAILABLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-pub fn set_double_tap_rockets_available(available: bool) {
-    DOUBLE_TAP_ROCKETS_AVAILABLE.store(available, std::sync::atomic::Ordering::Release);
+pub fn set_multi_shot_rockets_available(available: bool) {
+    MULTI_SHOT_ROCKETS_AVAILABLE.store(available, std::sync::atomic::Ordering::Release);
 }
 
-pub fn double_tap_rockets_available() -> bool {
-    DOUBLE_TAP_ROCKETS_AVAILABLE.load(std::sync::atomic::Ordering::Acquire)
+pub fn multi_shot_rockets_available() -> bool {
+    MULTI_SHOT_ROCKETS_AVAILABLE.load(std::sync::atomic::Ordering::Acquire)
 }
 
 static WALLBANG_AVAILABLE: std::sync::atomic::AtomicBool =

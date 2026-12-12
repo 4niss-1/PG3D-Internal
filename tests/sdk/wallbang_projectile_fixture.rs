@@ -53,7 +53,7 @@ mod il2cpp {
         }
         pub fn field_offset(&self, class: usize, name: &str) -> Option<usize> {
             match (class, name) {
-                (1, "七三丌三东七七丕丄") | (2, "throughWalls") => Some(0),
+                (1, "东丕丝万业丂丆丁丈") | (2, "throughWalls") => Some(0),
                 _ => None,
             }
         }

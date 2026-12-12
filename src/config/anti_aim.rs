@@ -97,5 +97,5 @@ impl Default for AntiAimConfig {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/config/anti_aim.rs"]
+#[path = "../../tests/config/anti_aim.rs"]
 mod tests;

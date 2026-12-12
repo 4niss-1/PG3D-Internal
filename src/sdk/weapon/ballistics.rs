@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 
 use super::WeaponSdk;
-use crate::core::config::WeaponCategory;
+use crate::config::WeaponCategory;
 use crate::core::damage::{WallPenetration, WeaponDamageProfile};
 use crate::il2cpp::{Il2CppApi, Object};
 use crate::memory;
@@ -11,6 +11,11 @@ const UNITY_GRAVITY: f32 = 9.81;
 const BASE_HEADSHOT_MULT: f32 = 1.4;
 
 impl WeaponSdk {
+    pub fn ammo_in_clip(&self, weapon: Object) -> Option<i32> {
+        let value = unsafe { memory::read::<i32>(weapon as usize + self.ammo_in_clip?) };
+        Some(value.max(0))
+    }
+
     /// Reads `WeaponSounds.categoryNabor` (`1..=6`) and maps it to `WeaponCategory`.
     pub fn category(&self, weapon: Object) -> Option<WeaponCategory> {
         let off = self.category_nabor?;

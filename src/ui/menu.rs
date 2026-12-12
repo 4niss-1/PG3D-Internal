@@ -14,10 +14,8 @@ use player::render_player_tab;
 use visuals::render_visuals_tab;
 use weapon::render_weapon_tab;
 
-use crate::core::{
-    config::Config,
-    constants::{MENU_POS, MENU_SIZE, PROJECT_NAME},
-};
+use crate::config::Config;
+use crate::core::constants::{MENU_POS, MENU_SIZE, PROJECT_NAME};
 use hudhook::imgui::{Condition, Ui};
 
 pub fn render(ui: &Ui, cfg: &mut Config) -> bool {

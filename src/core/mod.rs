@@ -1,4 +1,3 @@
-pub mod config;
 pub mod constants;
 pub mod damage;
 pub mod diagnostics;
@@ -20,6 +19,6 @@ pub mod progression;
 
 pub mod map_catalog;
 
-pub mod double_tap;
 pub mod hit_sound;
+pub mod multi_shot;
 pub mod wallbang;

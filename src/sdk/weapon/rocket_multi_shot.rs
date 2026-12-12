@@ -2,7 +2,7 @@ use crate::il2cpp::{GcHandle, Il2CppApi, Image, Object};
 use crate::memory;
 use std::ffi::c_void;
 
-pub struct RocketPairBindings {
+pub struct RocketMultiShotBindings {
     pub move_next_ptr: *mut c_void,
     owner: usize,
     state: usize,
@@ -12,10 +12,10 @@ pub struct RocketPairBindings {
     launch_delay: usize,
 }
 
-impl RocketPairBindings {
+impl RocketMultiShotBindings {
     pub(super) fn resolve(api: &Il2CppApi, image: Image) -> Option<Self> {
         let player = api.class_from_name(image, "", "Player_move_c")?;
-        let iterator = api.nested_class(player, "丈业丈丏丐丈丑与丈")?;
+        let iterator = api.nested_class(player, "丗丈丌东丁且业丂丛")?;
         let weapon = api.class_from_name(image, "", "WeaponSounds")?;
         Some(Self {
             move_next_ptr: api.method_pointer(api.method_with_signature(
@@ -48,13 +48,14 @@ impl RocketPairBindings {
         api: &'a Il2CppApi,
         weapon: Object,
         state: i32,
-    ) -> Option<RocketPairScope<'a>> {
-        if weapon.is_null() || !matches!(state, 0..=2) {
+        multiplier: usize,
+    ) -> Option<RocketMultiShotScope<'a>> {
+        if weapon.is_null() || !matches!(state, 0..=2) || !(2..=10).contains(&multiplier) {
             return None;
         }
         let base = weapon as usize;
         let count = unsafe { memory::read::<i32>(base + self.count) };
-        let doubled = doubled_count(count)?;
+        let multiplied = multiplied_count(count, multiplier)?;
         let interval = unsafe { memory::read::<f32>(base + self.interval) };
         let launch_delay = unsafe { memory::read::<f32>(base + self.launch_delay) };
         if state == 0 && launch_delay > 0.0 {
@@ -62,11 +63,11 @@ impl RocketPairBindings {
         }
         let handle = api.retain_object(weapon)?;
         unsafe {
-            memory::write(base + self.count, doubled);
+            memory::write(base + self.count, multiplied);
             memory::write(base + self.interval, 0.0_f32);
             memory::write(base + self.launch_delay, 0.0_f32);
         }
-        Some(RocketPairScope {
+        Some(RocketMultiShotScope {
             bindings: self,
             api,
             handle,
@@ -78,12 +79,14 @@ impl RocketPairBindings {
     }
 }
 
-fn doubled_count(count: i32) -> Option<i32> {
-    (1..=32).contains(&count).then(|| count * 2)
+fn multiplied_count(count: i32, multiplier: usize) -> Option<i32> {
+    (1..=32)
+        .contains(&count)
+        .then(|| count.saturating_mul(multiplier.min(10) as i32))
 }
 
-pub struct RocketPairScope<'a> {
-    bindings: &'a RocketPairBindings,
+pub struct RocketMultiShotScope<'a> {
+    bindings: &'a RocketMultiShotBindings,
     api: &'a Il2CppApi,
     handle: GcHandle,
     count: i32,
@@ -91,7 +94,7 @@ pub struct RocketPairScope<'a> {
     launch_delay: f32,
     _main_thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
-impl Drop for RocketPairScope<'_> {
+impl Drop for RocketMultiShotScope<'_> {
     fn drop(&mut self) {
         if let Some(weapon) = self.api.retained_object(self.handle) {
             let base = weapon as usize;

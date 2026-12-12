@@ -19,19 +19,27 @@ def check_symbols(sdk, dump):
         for number, line in enumerate(path.read_text().splitlines(), 1):
             if line.lstrip().startswith('//'):
                 continue
-            for name in re.findall(r'"([^"\n]+)"', line):
+            for name in re.findall(r'"([^"\n]*)"', line):
                 if re.search('[\u4e00-\u9fff]', name):
                     wanted.setdefault(name, []).append((path, number))
     remaining = set(wanted)
+    by_symbol = {}
+    for name in wanted:
+        namespace, separator, leaf = name.rpartition('.')
+        by_symbol.setdefault(leaf if separator else name, []).append((name, namespace))
+    if not by_symbol:
+        return []
+    pattern = re.compile(r'(?<!\w)(?:' + '|'.join(
+        re.escape(symbol) for symbol in sorted(by_symbol, key=len, reverse=True)
+    ) + r')(?!\w)')
     for path in dump.rglob('*.cs'):
         source = path.read_text(errors='replace')
-        for name in tuple(remaining):
-            namespace, separator, leaf = name.rpartition('.')
-            symbol = leaf if separator else name
-            namespace_matches = not separator or re.search(
-                r'namespace\s+' + re.escape(namespace) + r'\s*[;{]', source)
-            if namespace_matches and re.search(r'(?<!\w)' + re.escape(symbol) + r'(?!\w)', source):
-                remaining.remove(name)
+        for match in pattern.finditer(source):
+            for name, namespace in by_symbol[match.group()]:
+                if name in remaining and (not namespace or re.search(
+                    r'namespace\s+' + re.escape(namespace) + r'\s*[;{]', source
+                )):
+                    remaining.remove(name)
         if not remaining:
             break
     return [f'{path}:{line}: managed symbol absent from current dump: {name}'
@@ -46,6 +54,9 @@ def check_contracts(root, contracts, dump_root=None):
         literal = '"' + contract['member'] + '"'
         if literal not in source.read_text():
             errors.append(f"{source}: {contract['role']} binding differs from its verified contract")
+        if not dump.is_file():
+            errors.append(f"{dump}: {contract['role']} declaring type is absent from current dump")
+            continue
         if contract['declaration'] not in {line.strip() for line in dump.read_text().splitlines()}:
             errors.append(f"{dump}: {contract['role']} declaring type/signature differs from its verified contract")
     return errors

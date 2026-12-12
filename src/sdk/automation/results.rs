@@ -22,7 +22,7 @@ impl ResultsSdk {
             tournament_continue: api.field_offset(tournament, "_continueButton")?,
             accept: api.field_offset(class, "OkNoAdsButton")?,
             continue_button: api.field_offset(class, "Continue_GoToLobbyButton")?,
-            reward_window: api.field_offset(class, "<且业丛丗业丈丌下丙>k__BackingField")?,
+            reward_window: api.field_offset(class, "<丗世东丄一丝不丟东>k__BackingField")?,
         })
     }
     pub fn step(&self, api: &Il2CppApi, unity: &UnitySdk, window: Object) -> ResultStep {

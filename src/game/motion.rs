@@ -5,6 +5,7 @@ use std::time::Instant;
 pub struct Motion {
     position: Option<Vec3>,
     at: Option<Instant>,
+    measured_velocity: Option<Vec3>,
     pub velocity: Vec3,
     pub acceleration: Vec3,
 }
@@ -20,9 +21,13 @@ impl Motion {
             }
             let measured = position.sub(previous).scale(1.0 / dt);
             if dt <= 0.25 && measured.len().is_finite() && measured.len() <= 50.0 {
-                let previous_velocity = self.velocity;
                 self.velocity = self.velocity.lerp(measured, 0.35);
-                let acceleration = self.velocity.sub(previous_velocity).scale(1.0 / dt);
+                // Differentiating smoothed velocity invents acceleration while the
+                // filter catches up, even when measured speed is constant.
+                let acceleration = self.measured_velocity.map_or(Vec3::default(), |previous| {
+                    measured.sub(previous).scale(1.0 / dt)
+                });
+                self.measured_velocity = Some(measured);
                 self.acceleration = if acceleration.len() <= 60.0 {
                     self.acceleration.lerp(acceleration, 0.2)
                 } else {
@@ -31,6 +36,7 @@ impl Motion {
             } else {
                 self.velocity = Vec3::default();
                 self.acceleration = Vec3::default();
+                self.measured_velocity = None;
             }
         }
         self.position = Some(position);

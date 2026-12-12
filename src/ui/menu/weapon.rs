@@ -1,30 +1,26 @@
-use crate::core::config::Config;
+use crate::config::Config;
+use crate::core::constants::{MULTI_SHOT_MAX, MULTI_SHOT_MIN};
 use hudhook::imgui::Ui;
 
 pub(super) fn render_weapon_tab(ui: &Ui, cfg: &mut Config) {
     ui.spacing();
-    ui.checkbox("Double Tap", &mut cfg.weapon.double_tap);
+    let mut multi_shot_count = u32::from(cfg.weapon.multi_shot_count.clamp(1, 10));
+    ui.slider_config("Multi Shot", MULTI_SHOT_MIN, MULTI_SHOT_MAX)
+        .display_format("%u×")
+        .build(&mut multi_shot_count);
+    cfg.weapon.multi_shot_count = multi_shot_count.clamp(MULTI_SHOT_MIN, MULTI_SHOT_MAX) as u8;
     ui.checkbox("Wallbang", &mut cfg.weapon.wallbang);
     ui.checkbox("No Spread", &mut cfg.weapon.no_spread);
     ui.checkbox("No Recoil", &mut cfg.weapon.no_recoil);
-    ui.checkbox("X-Ray Scopes", &mut cfg.weapon.xray_scopes);
-    ui.checkbox("Better Scope", &mut cfg.weapon.better_scope);
     ui.checkbox("Instant Charge", &mut cfg.weapon.instant_charge);
-    ui.checkbox("Infinite Ammo", &mut cfg.weapon.infinite_ammo);
+    ui.checkbox(
+        "Infinite Reserve Ammo",
+        &mut cfg.weapon.infinite_reserve_ammo,
+    );
+    ui.checkbox(
+        "Instant Reload on Kill",
+        &mut cfg.weapon.instant_reload_on_kill,
+    );
     ui.checkbox("Criticals", &mut cfg.weapon.criticals);
     ui.checkbox("Anti-Barrier", &mut cfg.weapon.anti_barrier);
-
-    ui.separator();
-    ui.text("Hit Debuffs");
-    ui.checkbox("Poison", &mut cfg.weapon.debuffs.poison);
-    ui.same_line_with_pos(145.0);
-    ui.checkbox("Slowdown", &mut cfg.weapon.debuffs.slowdown);
-    ui.same_line_with_pos(285.0);
-    ui.checkbox("Charm", &mut cfg.weapon.debuffs.charm);
-
-    ui.checkbox("Curse", &mut cfg.weapon.debuffs.curse);
-    ui.same_line_with_pos(145.0);
-    ui.checkbox("Stun", &mut cfg.weapon.debuffs.stun);
-    ui.same_line_with_pos(285.0);
-    ui.checkbox("Lightning", &mut cfg.weapon.debuffs.lightning);
 }

@@ -1,6 +1,6 @@
 //! Non-blocking Win32 `PlaySoundW` hitsound playback with volume scaling and safe buffer lifetime.
 
-use crate::core::config::{self, HitSoundKind};
+use crate::config::{self, HitSoundKind};
 use crate::core::hit_sound::{raw_wav, scale_wav_volume};
 use crate::memory;
 use parking_lot::Mutex;

@@ -12,7 +12,7 @@ impl UniversalRewardSdk {
         let view = api.class_from_name(game, "", "UniversalRewardView")?;
         let object = api.class_from_name(core, "UnityEngine", "Object")?;
         Some(Self {
-            active: api.field_from_name(view, "万世业下丑世下业东")?,
+            active: api.field_from_name(view, "丁不七且丞世一三与")?,
             view_type: api.reflection_type(view)? as usize,
             find: api.method_with_signature(object, "FindObjectOfType", &["System.Type"])?,
             collect_buttons: api.field_offset(view, "collectButton")?,

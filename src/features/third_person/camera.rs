@@ -1,5 +1,5 @@
 use super::ThirdPerson;
-use crate::core::config::VisualsConfig;
+use crate::config::VisualsConfig;
 use crate::il2cpp::{Il2CppApi, Object};
 use crate::sdk::Pg3dSdk;
 use crate::unity::Vec3;

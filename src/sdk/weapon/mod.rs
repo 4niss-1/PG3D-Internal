@@ -9,9 +9,9 @@ pub struct WeaponSdk {
     pub wallbang_effect: Option<wallbang_effect::WallbangEffectBindings>,
     pub wallbang_obstruction: Option<wallbang_obstruction::WallbangObstructionBindings>,
     pub rocket_wallbang: Option<wallbang_projectile::RocketWallbangBindings>,
-    pub rocket_pair: Option<rocket_pair::RocketPairBindings>,
+    pub rocket_multi_shot: Option<rocket_multi_shot::RocketMultiShotBindings>,
     pub continuous_emission_ptr: Option<*mut c_void>,
-    pub emission_ptrs: [Option<*mut c_void>; double_tap::EMISSION_COUNT],
+    pub emission_ptrs: [Option<*mut c_void>; multi_shot::EMISSION_COUNT],
     category_nabor: Option<usize>,
     bazooka: Option<usize>,
     rocket_num: Option<usize>,
@@ -49,16 +49,14 @@ pub struct WeaponSdk {
     recoil_coeff_zoom: Option<usize>,
 
     // Scope & Utility
-    zoom_xray: Option<usize>,
-    consider_scope_values: Option<usize>,
-    scope_circle_radius: Option<usize>,
-    scope_points_speed: Option<usize>,
-    scope_movement_speed: Option<usize>,
     charge_time: Option<usize>,
     is_charging: Option<usize>,
     all_renderers: Option<Method>,
     slowdown_charge_time: Option<usize>,
     is_unlimited_ammo: Option<usize>,
+    ammo_in_clip: Option<usize>,
+    instant_reload: Option<usize>,
+    instant_reload_shot_count: Option<usize>,
 
     // Combat
     first_kill_critical: Option<usize>,
@@ -67,28 +65,8 @@ pub struct WeaponSdk {
     ignore_sly_wolf: Option<usize>,
     ignore_reflector: Option<usize>,
 
-    // Debuffs on Hit
-    is_poisoning: Option<usize>,
-    poison_count: Option<usize>,
-    poison_damage_mult: Option<usize>,
-    poison_time: Option<usize>,
-    is_slowdown: Option<usize>,
-    slowdown_coeff: Option<usize>,
-    slowdown_time: Option<usize>,
-    is_slowdown_stack: Option<usize>,
-    is_charm: Option<usize>,
-    is_cursing: Option<usize>,
-    curse_time: Option<usize>,
-    curse_damage_mult: Option<usize>,
-    is_stun: Option<usize>,
-    stun_coeff: Option<usize>,
-    stun_time: Option<usize>,
-    stun_radius: Option<usize>,
-    is_lightning: Option<usize>,
-
-    // Movement & Defense
+    // Defense
     is_double_jump: Option<usize>,
-    speed_modifier: Option<usize>,
     is_reduced_hs_damage: Option<usize>,
     reduced_hs_damage_mult: Option<usize>,
     fire_immunity: Option<usize>,
@@ -102,9 +80,9 @@ unsafe impl Sync for WeaponSdk {}
 
 mod ballistics;
 mod bindings;
-mod double_tap;
 mod fire;
 mod modifiers;
+mod multi_shot;
 mod wallbang;
 pub mod wallbang_ballistic;
 pub mod wallbang_effect;
@@ -113,10 +91,10 @@ pub mod wallbang_projectile;
 pub use wallbang::WallbangScope;
 pub use wallbang_obstruction::FnWallbangObstruction;
 mod rendering;
-pub mod rocket_pair;
+pub mod rocket_multi_shot;
 
 pub use crate::core::damage::WeaponDamageProfile;
-pub use double_tap::EMISSION_COUNT;
+pub use multi_shot::EMISSION_COUNT;
 
 impl WeaponSdk {
     pub fn resolve(api: &Il2CppApi, game_image: Image) -> Option<Self> {
@@ -136,19 +114,19 @@ impl WeaponSdk {
         let rocket_settings_off =
             rocket_cls.and_then(|c| api.field_offset_by_type(c, "RocketSettings"));
         let rocket_owner_off = rocket_cls
-            .and_then(|c| api.field_offset(c, "七三丌三东七七丕丄"))
+            .and_then(|c| api.field_offset(c, "东丕丝万业丂丆丁丈"))
             .or_else(|| rocket_cls.and_then(|c| api.field_offset_by_type(c, "Player_move_c")));
         let rocket_pending_force_off =
-            rocket_cls.and_then(|c| api.field_offset(c, "七丌丑丈丄万丝下万"));
+            rocket_cls.and_then(|c| api.field_offset(c, "下丄专下丐丂东丅下"));
         let rocket_get_rigidbody =
-            rocket_cls.and_then(|c| api.method_from_name(c, "丄丗且丕丘下专丈丗", 0));
+            rocket_cls.and_then(|c| api.method_from_name(c, "东丘丟丐万丘丁下东", 0));
 
         let settings_cls = api.class_from_name(game_image, "", "RocketSettings");
         let rocket_settings_get_force =
-            settings_cls.and_then(|c| api.method_from_name(c, "世上丏丁专专丅万一", 0));
+            settings_cls.and_then(|c| api.method_from_name(c, "不丌丝丌专丏三一丐", 0));
         let rocket_start_force_off = settings_cls.and_then(|c| api.field_offset(c, "startForce"));
         let rocket_use_gravity_off = settings_cls.and_then(|c| api.field_offset(c, "useGravity"));
-        let weapon_get_damage = api.method_from_name(cls, "东丂东丗丟丝丈与专", 3);
+        let weapon_get_damage = api.method_from_name(cls, "丕丝万丙丈丘丞丏丈", 3);
 
         let sdk = Self {
             wallbang: wallbang::WallbangBindings::resolve(api, cls),
@@ -161,11 +139,11 @@ impl WeaponSdk {
             ),
             continuous_emission_ptr: api
                 .class_from_name(game_image, "", "Player_move_c")
-                .and_then(|class| api.method_with_signature(class, "丂丙不丌丝丒不丞丒", &[]))
+                .and_then(|class| api.method_with_signature(class, "丏与丘丑丐专丅与丑", &[]))
                 .and_then(|method| api.method_pointer(method)),
             rocket_wallbang: wallbang_projectile::RocketWallbangBindings::resolve(api, game_image),
-            rocket_pair: rocket_pair::RocketPairBindings::resolve(api, game_image),
-            emission_ptrs: double_tap::resolve_emissions(api, game_image),
+            rocket_multi_shot: rocket_multi_shot::RocketMultiShotBindings::resolve(api, game_image),
+            emission_ptrs: multi_shot::resolve_emissions(api, game_image),
             update_ptr,
             category_nabor: off("categoryNabor"),
             bazooka: off("bazooka"),
@@ -198,40 +176,20 @@ impl WeaponSdk {
             up_koof_fire_zoom: off("upKoofFireZoom"),
             max_koof_zoom: off("maxKoofZoom"),
             recoil_coeff_zoom: off("recoilCoeffZoom"),
-            zoom_xray: off("zoomXray"),
-            consider_scope_values: off("considerScopeValues"),
-            scope_circle_radius: off("scopeCircleRadius"),
-            scope_points_speed: off("scopePointsSpeed"),
-            scope_movement_speed: off("scopeMovementSpeed"),
             charge_time: off("chargeTime"),
             is_charging: off("isCharging"),
-            all_renderers: api.method_from_name(cls, "丄丏丄丕且不丅丄一", 0),
+            all_renderers: api.method_from_name(cls, "世丂七丒丄不丄丛三", 0),
             slowdown_charge_time: off("SlowdownChargeTime"),
             is_unlimited_ammo: off("isUnlimitedAmmo"),
+            ammo_in_clip: off("ammoInClip"),
+            instant_reload: off("IsInstantReload"),
+            instant_reload_shot_count: off("_numShotsForInstantReload"),
             first_kill_critical: off("firstKillCritical"),
             critical_after_reload: off("isCriticalHitAfterReload"),
             ignore_barrier: off("ignoreBarrier"),
             ignore_sly_wolf: off("ignoreSlyWolf"),
             ignore_reflector: off("ignoreReflector"),
-            is_poisoning: off("isPoisoning"),
-            poison_count: off("poisonCount"),
-            poison_damage_mult: off("poisonDamageMultiplier"),
-            poison_time: off("poisonTime"),
-            is_slowdown: off("isSlowdown"),
-            slowdown_coeff: off("slowdownCoeff"),
-            slowdown_time: off("slowdownTime"),
-            is_slowdown_stack: off("isSlowdownStack"),
-            is_charm: off("isCharm"),
-            is_cursing: off("isCursing"),
-            curse_time: off("curseTime"),
-            curse_damage_mult: off("curseDamageMultiplier"),
-            is_stun: off("isStun"),
-            stun_coeff: off("stunCoeff"),
-            stun_time: off("stunTime"),
-            stun_radius: off("stunRadius"),
-            is_lightning: off("isLightning"),
             is_double_jump: off("isDoubleJump"),
-            speed_modifier: off("speedModifier"),
             is_reduced_hs_damage: off("isReducedHeadshotDamage"),
             reduced_hs_damage_mult: off("reducedHeadshotDamageMultiplier"),
             fire_immunity: off("fireImmunity"),

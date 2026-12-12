@@ -25,11 +25,10 @@ pub const AUTO_FIRE_DELAY_MAX: f32 = 250.0;
 pub const RAGE_MIN_DAMAGE_MIN: f32 = 1.0;
 pub const RAGE_MIN_DAMAGE_MAX: f32 = 200.0;
 
-pub const SPEED_MULT_MIN: f32 = 1.0;
-pub const SPEED_MULT_MAX: f32 = 5.0;
-
 pub const AIR_SPEED_MIN: f32 = 1.0;
 pub const AIR_SPEED_MAX: f32 = 40.0;
+pub const MULTI_SHOT_MIN: u32 = 1;
+pub const MULTI_SHOT_MAX: u32 = 10;
 
 pub const THIRD_PERSON_MIN: f32 = 1.5;
 pub const THIRD_PERSON_MAX: f32 = 8.0;

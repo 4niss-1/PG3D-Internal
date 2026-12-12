@@ -14,10 +14,9 @@ pub struct WallbangBallisticBindings {
 impl WallbangBallisticBindings {
     pub fn resolve(api: &Il2CppApi, image: Image) -> Option<Self> {
         let bullet = api.class_from_name(image, "", "BallisticBullet")?;
-        let context = api.class_from_name(image, "PGCompany.Gui", "丈三丂专丕上丟丄三")?;
+        let context = api.class_from_name(image, "PGCompany.Gui", "丅丝丂丑丄丈世丂丌")?;
         let weapon = api.class_from_name(image, "", "WeaponSounds")?;
-        // c0ff64be: FixedUpdate 0x2243E00 / 0x060049B4;
-        // StartBullet 0x22441D0 / 0x060049B1. Win64 passes Vector3 and
+        // 38109271: FixedUpdate 0x2284B10; StartBullet 0x2284EE0. Win64 passes Vector3 and
         // RaycastHit value arguments indirectly; detours forward those pointers.
         let fixed_update_ptr =
             api.method_pointer(api.method_with_signature(bullet, "FixedUpdate", &[])?)?;
@@ -25,7 +24,7 @@ impl WallbangBallisticBindings {
             bullet,
             "StartBullet",
             &[
-                "PGCompany.Gui.丈三丂专丕上丟丄三",
+                "PGCompany.Gui.丅丝丂丑丄丈世丂丌",
                 "UnityEngine.Vector3",
                 "UnityEngine.Vector3",
                 "UnityEngine.Vector3",
@@ -39,10 +38,10 @@ impl WallbangBallisticBindings {
         Some(Self {
             fixed_update_ptr,
             start_bullet_ptr,
-            bullet_weapon: api.field_offset(bullet, "丁上丟业一丕丝专丝")?,
-            bullet_context: api.field_offset(bullet, "一丕且万丟东丗丒专")?,
-            context_weapon: api.field_offset(context, "丏丌丒七丟丌丟专与")?,
-            weapon_owner: api.field_offset(weapon, "与万丙丛丗丙丆丌且")?,
+            bullet_weapon: api.field_offset(bullet, "世丄专上丛丐丝专丅")?,
+            bullet_context: api.field_offset(bullet, "丐丌七丂丁丙丑丑不")?,
+            context_weapon: api.field_offset(context, "丒丌丟丏三一丕世上")?,
+            weapon_owner: api.field_offset(weapon, "丒丁丆万丌丑世丂丝")?,
         })
     }
 

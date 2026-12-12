@@ -4,7 +4,7 @@ use sampling::SnapshotCtx;
 use std::ptr;
 use std::time::{Duration, Instant};
 
-use crate::core::config::{AimProfile, Config, HitboxKind, ResolvedAim};
+use crate::config::{AimProfile, Config, HitboxKind, ResolvedAim};
 use crate::core::damage::{ShotPath, WallPenetration, WeaponDamageProfile};
 use crate::core::diagnostics::{self, DiagChannel};
 use crate::game::entities::{EspSnapshot, HitboxPoint, PlayerEntity};
@@ -176,12 +176,12 @@ impl PlayerRegistry {
             .flatten();
         let weapon_category = active_weapon.and_then(|w| sdk.weapon.category(w));
         out.weapon_category = weapon_category;
-        out.double_tap_available = cfg.weapon.double_tap
+        out.multi_shot_available = cfg.weapon.multi_shot_count > 1
             && active_weapon.is_some_and(|weapon| {
                 if sdk.weapon.is_bazooka(weapon) {
-                    crate::game::commands::double_tap_rockets_available()
+                    crate::game::commands::multi_shot_rockets_available()
                 } else {
-                    crate::game::commands::double_tap_available()
+                    crate::game::commands::multi_shot_available()
                 }
             });
 

@@ -17,10 +17,10 @@
 
 ## Features
 
-- **Aim**: Legit and Ragebot modes, Silent Aim, Auto Fire, Auto Scope, projectile prediction, hitbox selection, visibility and team checks, Auto-Wall, minimum damage and lethal-hit follow-up targeting for Double Tap. Global settings with per-weapon-category overrides.
+- **Aim**: Legit and Ragebot modes, Silent Aim, Auto Fire, Auto Scope, projectile prediction, hitbox selection, visibility and team checks, Auto-Wall, minimum damage and lethal-hit follow-up targeting for Multi Shot. Global settings with per-weapon-category overrides.
 - **Anti-Aim**: Pitch and yaw presets with configurable spin speed.
-- **Weapon**: Double Tap (paired native attack emissions), Wallbang with full wall damage for attack rays, No Spread, No Recoil, X-Ray Scopes, Better Scope, Instant Charge, Infinite Ammo, Criticals, Anti-Barrier and hit debuffs.
-- **Player**: Air Strafe, Double Jump, Infinite Jump, Speed Boost, Anti-Headshot and status immunities.
+- **Weapon**: Multi Shot (configurable native attack emissions), Wallbang with full wall damage for attack rays, No Spread, No Recoil, Instant Charge, Infinite Reserve Ammo, Criticals, Anti-Barrier.
+- **Player**: Air Strafe, Double Jump, Infinite Jump, Anti-Headshot and status immunities.
 - **Visuals**: FOV adjustment and third-person camera with configurable distance.
 - **ESP**: Players, teammates, pets, turrets, raid towers, campaign/raid mobs and pickups. Each category has independent colors, boxes, names, health bars where available, distances, tracers and range limits.
 - **Automation**: Auto Respawn and Auto Play with mode selection, named maps for classic modes, and Random Mode + Map for Tournament. Match results and reward dialogs are handled before searching for another match.

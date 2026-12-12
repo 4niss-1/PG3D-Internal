@@ -7,7 +7,7 @@ pub mod third_person;
 
 use hudhook::imgui::Ui;
 
-use crate::core::config::Config;
+use crate::config::Config;
 use crate::features::aim::Aimbot;
 
 #[derive(Default)]

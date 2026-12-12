@@ -29,7 +29,7 @@ impl RocketWallbangBindings {
         });
         Some(Self {
             callback_ptrs,
-            owner: api.field_offset(rocket, "七三丌三东七七丕丄")?,
+            owner: api.field_offset(rocket, "东丕丝万业丂丆丁丈")?,
             settings: api.field_offset_by_type(rocket, "RocketSettings")?,
             through_walls: api.field_offset(settings, "throughWalls")?,
         })

@@ -11,12 +11,12 @@ fn removed_quick_actions_are_ignored_on_load_and_not_saved() {
 }
 
 #[test]
-fn double_tap_is_opt_in_and_round_trips() {
+fn multi_shot_count_defaults_to_single_and_migrates_legacy_setting() {
     let cfg: super::weapon::WeaponConfig = serde_json::from_str("{}").unwrap();
-    assert!(!cfg.double_tap);
+    assert_eq!(cfg.multi_shot_count, 1);
     let cfg: super::weapon::WeaponConfig = serde_json::from_str(r#"{"double_tap":true}"#).unwrap();
-    assert!(cfg.any_active());
-    assert_eq!(serde_json::to_value(cfg).unwrap()["double_tap"], true);
+    assert_eq!(cfg.multi_shot_count, 2);
+    assert_eq!(serde_json::to_value(cfg).unwrap()["multi_shot_count"], 2);
 }
 
 #[test]
@@ -40,4 +40,31 @@ fn wallbang_is_opt_in_and_round_trips() {
         serde_json::from_str(r#"{"wallbang":true}"#).unwrap();
     assert!(enabled.any_active());
     assert_eq!(serde_json::to_value(enabled).unwrap()["wallbang"], true);
+}
+
+#[test]
+fn reserve_ammo_uses_only_current_json_key() {
+    let cfg: super::weapon::WeaponConfig =
+        serde_json::from_str(r#"{"infinite_reserve_ammo":true}"#).unwrap();
+    assert!(cfg.infinite_reserve_ammo);
+    let saved = serde_json::to_value(cfg).unwrap();
+    assert_eq!(saved["infinite_reserve_ammo"], true);
+    assert!(saved.get("infinite_ammo").is_none());
+
+    let old: super::weapon::WeaponConfig =
+        serde_json::from_str(r#"{"infinite_ammo":true}"#).unwrap();
+    assert!(!old.infinite_reserve_ammo);
+}
+
+#[test]
+fn removed_weapon_options_are_ignored_and_not_saved() {
+    let cfg: super::weapon::WeaponConfig = serde_json::from_str(
+        r#"{"xray_scopes":true,"better_scope":true,"debuffs":{"poison":true}}"#,
+    )
+    .unwrap();
+    assert!(!cfg.any_active());
+    let saved = serde_json::to_value(cfg).unwrap();
+    for key in ["xray_scopes", "better_scope", "debuffs"] {
+        assert!(saved.get(key).is_none());
+    }
 }

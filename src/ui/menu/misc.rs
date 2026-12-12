@@ -1,6 +1,6 @@
 use super::automation::render_automation;
 use super::enum_combo;
-use crate::core::config::{self, Config, HitSoundKind};
+use crate::config::{self, Config, HitSoundKind};
 use crate::game::hit_sound;
 use hudhook::imgui::Ui;
 

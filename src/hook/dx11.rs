@@ -2,7 +2,7 @@ use hudhook::imgui::{Context, Io, Ui};
 use hudhook::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use hudhook::{BeforeWndProc, ImguiRenderLoop, MessageFilter, RenderContext};
 
-use crate::core::config;
+use crate::config;
 use crate::features::FeatureManager;
 use crate::hook::gameplay;
 use crate::hook::input::InputHandler;

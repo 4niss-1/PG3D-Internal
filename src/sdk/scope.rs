@@ -1,16 +1,16 @@
 //! Scoped input/movement calculations, verified against GameAssembly SHA-256
-//! c0ff64bee5f9b12f5005e964b020f438c1dbf4266b0bdaf4a676c20ae1bd4eac.
+//! 3810927108fa5ea4904be67753d527723e32916c2060eaa94896c1f0816d1dd4.
 //! Runtime metadata names bind methods; RVAs below are evidence, never addresses to call.
 use crate::il2cpp::{Il2CppApi, Image, Method, Object};
 use crate::memory;
 use std::ffi::c_void;
 
 pub struct ScopeSdk {
-    /// BaseCamera::上丛丕且且丅丅世丕() -> System.Single; instance, RVA 0x9288C0.
+    /// BaseCamera::与万丄上丛丏丆东业() -> System.Single; instance, RVA 0x9728D0.
     pub sensitivity_ptr: Option<*mut c_void>,
-    /// BaseCamera::丙丄不丌丏丏丑三世() -> System.Single; instance, RVA 0x928ED0.
+    /// BaseCamera::丅丈丘丅丞下三丒与() -> System.Single; instance, RVA 0x972200.
     sensitivity_factor: Option<Method>,
-    /// BaseCamera::丞丂三下丈丆一万丁 : FirstPersonControlSharp, metadata offset 0x90.
+    /// BaseCamera::丙一丌七丙不三丄丑 : FirstPersonControlSharp, metadata offset 0x90.
     camera_control: Option<usize>,
     /// FirstPersonControlSharp::_moveC : Player_move_c, metadata offset 0x128.
     control_player: Option<usize>,
@@ -24,10 +24,10 @@ impl ScopeSdk {
         let control = api.class_from_name(image, "", "FirstPersonControlSharp")?;
         Some(Self {
             sensitivity_ptr: api
-                .method_with_signature(camera, "上丛丕且且丅丅世丕", &[])
+                .method_with_signature(camera, "与万丄上丛丏丆东业", &[])
                 .and_then(|m| api.method_pointer(m)),
-            sensitivity_factor: api.method_with_signature(camera, "丙丄不丌丏丏丑三世", &[]),
-            camera_control: api.field_offset(camera, "丞丂三下丈丆一万丁"),
+            sensitivity_factor: api.method_with_signature(camera, "丅丈丘丅丞下三丒与", &[]),
+            camera_control: api.field_offset(camera, "丙一丌七丙不三丄丑"),
             control_player: api.field_offset(control, "_moveC"),
         })
     }

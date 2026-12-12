@@ -7,13 +7,13 @@ pub(super) unsafe extern "C" fn detour_weapon_update(this: Object, method_info: 
     };
 
     if INSTALLED.load(Ordering::Acquire)
+        && !this.is_null()
+        && this as usize == h.local_weapon.load(Ordering::Relaxed)
         && let Some(sdk) = h.runtime.sdk()
     {
-        if this as usize == h.local_weapon.load(Ordering::Relaxed) {
-            let rocket_num = sdk.weapon.rocket_num(this);
-            let is_bazooka = sdk.weapon.is_bazooka(this);
-            h.registry.lock().observe_weapon(rocket_num, is_bazooka);
-        }
+        let rocket_num = sdk.weapon.rocket_num(this);
+        let is_bazooka = sdk.weapon.is_bazooka(this);
+        h.registry.lock().observe_weapon(rocket_num, is_bazooka);
 
         let (weapon_cfg, player_cfg, menu_open) = {
             let cfg = config::global().read();
@@ -25,7 +25,6 @@ pub(super) unsafe extern "C" fn detour_weapon_update(this: Object, method_info: 
         if !menu_open
             && player_cfg.air_strafe
             && player_cfg.double_jump
-            && this as usize == h.local_weapon.load(Ordering::Relaxed)
             && let Some(api) = h.runtime.api()
             && let Some(frame) = sdk.unity.frame_count(api)
         {

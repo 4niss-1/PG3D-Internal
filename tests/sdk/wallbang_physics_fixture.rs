@@ -2,7 +2,7 @@
 use std::{cell::RefCell, ffi::c_void, ptr};
 
 const TYPES: [(&str, &str); 15] = [
-    ("", "东与一丈丄丅丒丟丁"),
+    ("", "世一世丝三丅丗东丏"),
     ("", "PlayerDamageable"),
     ("", "Player_move_c"),
     ("Rilisoft", "PetEngine"),

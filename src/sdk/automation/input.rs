@@ -27,8 +27,8 @@ impl AutomationSdk {
     }
 
     /// Requeue the game's previous context, then flush its action-map changes.
-    /// 丌且丞专丂万与丁与() -> void, instance.
-    /// 下丟上万丑丈丕丒专(bool apply = true) -> void, instance.
+    /// 丁三丘且丂丄丌丐丕() -> void, instance.
+    /// 丁丛专万丏丈丂丘专(bool apply = true) -> void, instance.
     /// SetStateForce is deliberately unused: it changes enum fields without applying maps.
     pub fn restore_gameplay_input(&self, api: &Il2CppApi) -> bool {
         let Some((current, previous)) = self.input_context(api) else {

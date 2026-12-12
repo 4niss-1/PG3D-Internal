@@ -1,6 +1,6 @@
 //! Pure PCM16 WAV volume scaling and embedded hitsound library (tickcount/hitsounds).
 
-use crate::core::config::HitSoundKind;
+use crate::config::HitSoundKind;
 
 const COD_WAV: &[u8] = include_bytes!("../../assets/hitsounds/cod.wav");
 const BAMEWARE_WAV: &[u8] = include_bytes!("../../assets/hitsounds/bameware.wav");

@@ -8,7 +8,7 @@ use hudhook::windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VK_LBUTTON, VK_LMENU, VK_LSHIFT, VK_RBUTTON,
 };
 
-use crate::core::config::{AimKey, Config, HitboxKind};
+use crate::config::{AimKey, Config, HitboxKind};
 use crate::core::constants::colors;
 use crate::core::damage::{RageScore, accepts_rage_hit};
 use crate::game::commands::{self, AimPoint, SilentTarget};
@@ -24,6 +24,7 @@ struct AimCandidate {
     score: RageScore,
     screen_pt: Option<[f32; 2]>,
     point: AimPoint,
+    recommended_shots: usize,
 }
 
 impl AimCandidate {
@@ -45,6 +46,7 @@ impl Aimbot {
     pub fn render_and_tick(&mut self, ui: &Ui, cfg: &Config) {
         if !cfg.aim.enabled {
             self.reset();
+            commands::set_burst_count(1);
             commands::set_silent_target(None);
             return;
         }
@@ -56,6 +58,7 @@ impl Aimbot {
         let resolved = cfg.aim.resolve(snap.weapon_category);
         if !resolved.active {
             self.reset();
+            commands::set_burst_count(1);
             commands::set_silent_target(None);
             return;
         }
@@ -78,18 +81,21 @@ impl Aimbot {
 
         if cfg.menu_open || !(is_auto_fire || is_key_active(aim.key)) {
             self.reset();
+            commands::set_burst_count(1);
             commands::set_silent_target(None);
             return;
         }
 
         let Some(updated_at) = snap.updated_at else {
             self.reset();
+            commands::set_burst_count(1);
             commands::set_silent_target(None);
             return;
         };
         let snap_age = updated_at.elapsed();
         if snap_age > Duration::from_millis(100) {
             self.reset();
+            commands::set_burst_count(1);
             commands::set_silent_target(None);
             return;
         }
@@ -181,6 +187,17 @@ impl Aimbot {
                         velocity: player.velocity,
                         acceleration: player.acceleration,
                     },
+                    recommended_shots: recommended_shots(
+                        cfg.weapon.multi_shot_count as usize,
+                        effective_hp,
+                        shot_damage.or_else(|| {
+                            snap.weapon_damage.estimate(
+                                player.kind == crate::core::target_kind::TargetKind::Player
+                                    && kind == HitboxKind::Head,
+                                Some(Default::default()),
+                            )
+                        }),
+                    ),
                 };
                 if entity_best.is_none_or(|prev| candidate.is_better_than(&prev, is_rage)) {
                     entity_best = Some(candidate);
@@ -203,6 +220,7 @@ impl Aimbot {
 
         let Some(chosen) = best else {
             self.reset();
+            commands::set_burst_count(1);
             commands::set_silent_target(None);
             return;
         };
@@ -216,9 +234,9 @@ impl Aimbot {
         if is_silent {
             self.reset();
             commands::set_fire_target_from_snapshot(is_auto_fire, updated_at);
-            // If one bullet kills the primary target, route the second double-tap bullet
+            // If one bullet kills the primary target, route the second multi-shot bullet
             // directly into the next best target instead of wasting it on a dead body.
-            let followup = if chosen.score.lethal && cfg.weapon.double_tap {
+            let followup = if chosen.score.lethal && cfg.weapon.multi_shot_count > 1 {
                 second_best.map(|second| second.point)
             } else {
                 None
@@ -229,6 +247,15 @@ impl Aimbot {
                 followup,
                 aim.prediction,
             )));
+            commands::set_burst_count(if is_auto_fire || is_rage {
+                if chosen.score.lethal && followup.is_some() {
+                    2
+                } else {
+                    chosen.recommended_shots
+                }
+            } else {
+                1
+            });
             return;
         }
 
@@ -242,12 +269,28 @@ impl Aimbot {
             chosen.point.target,
             (aim.speed / 100.0).clamp(0.01, 1.0),
         )));
+        commands::set_burst_count(if is_auto_fire || is_rage {
+            chosen.recommended_shots
+        } else {
+            1
+        });
     }
 
     fn reset(&mut self) {
         commands::set_fire_target(false);
         commands::set_view_target(None);
     }
+}
+
+fn recommended_shots(configured: usize, health: f32, damage: Option<f32>) -> usize {
+    let configured = configured.clamp(1, 10);
+    if health.is_finite()
+        && health > 0.0
+        && let Some(damage) = damage.filter(|damage| damage.is_finite() && *damage > 0.0)
+    {
+        return configured.min((health / damage).ceil().max(1.0) as usize);
+    }
+    configured
 }
 
 fn is_key_active(key: AimKey) -> bool {

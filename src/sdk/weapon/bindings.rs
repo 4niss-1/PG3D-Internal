@@ -4,7 +4,7 @@ impl WeaponSdk {
     pub(super) fn record_bindings(&self) {
         crate::core::diagnostics::record_event(|| {
             format!(
-                "[sdk] weapon damage={} renderers={} projectile_force={} projectile_launch={} double_tap={} rocket_pair={}",
+                "[sdk] weapon damage={} renderers={} projectile_force={} projectile_launch={} multi_shot={} rocket_multi_shot={}",
                 self.weapon_get_damage.is_some(),
                 self.all_renderers.is_some(),
                 self.rocket_settings_get_force.is_some() && self.rocket_settings_off.is_some(),
@@ -15,7 +15,7 @@ impl WeaponSdk {
                     .iter()
                     .filter(|ptr| ptr.is_some())
                     .count(),
-                self.rocket_pair.is_some(),
+                self.rocket_multi_shot.is_some(),
             )
         });
     }

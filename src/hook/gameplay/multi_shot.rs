@@ -7,13 +7,19 @@ fn can_repeat(h: &HookState, player: Object, weapon: Object) -> bool {
     INSTALLED.load(Ordering::Acquire)
         && !h.action_cleanup_requested.load(Ordering::Acquire)
         && !is_menu_open()
-        && config::global().read().weapon.double_tap
+        && commands::burst_count() > 1
         && h.runtime
             .api()
             .zip(h.runtime.sdk())
             .is_some_and(|(api, sdk)| {
                 sdk.player.is_local_with(api, player)
                     && !sdk.player.is_dead(api, player)
+                    && sdk.weapon.ammo_in_clip(weapon).is_some_and(|ammo| ammo > 0)
+                    && {
+                        let category = sdk.weapon.category(weapon);
+                        let aim = config::global().read().aim.resolve(category).profile;
+                        aim.is_rage() || aim.is_auto_fire()
+                    }
                     && sdk
                         .player
                         .equipped_weapon(api, player)
@@ -22,7 +28,7 @@ fn can_repeat(h: &HookState, player: Object, weapon: Object) -> bool {
             })
 }
 
-/// Re-applies weapon and player modifiers synchronously before each double-tap shot
+/// Re-applies weapon and player modifiers synchronously before each multi-shot shot
 /// so spread/recoil accumulated by the first shot never leaks into the second bullet.
 fn reapply_weapon_mods(h: &HookState, weapon: Object) {
     if weapon.is_null() {
@@ -49,8 +55,9 @@ unsafe fn emit(index: usize, player: Object, weapon: Object, method: *const c_vo
         return;
     };
     let enabled = !weapon.is_null() && can_repeat(h, player, weapon);
-    crate::core::double_tap::dispatch_pair(
+    crate::core::multi_shot::dispatch_shots(
         enabled,
+        commands::burst_count(),
         || can_repeat(h, player, weapon),
         || {
             if enabled {
@@ -88,14 +95,14 @@ pub(super) unsafe extern "C" fn rocket_move_next(iterator: Object, method: *cons
     let Some(h) = HOOKS.get() else {
         return false;
     };
-    let Some(original) = h.rocket_pair_original else {
+    let Some(original) = h.rocket_multi_shot_original else {
         return false;
     };
-    let scope = crate::core::double_tap::EmissionScope::enter();
+    let scope = crate::core::multi_shot::EmissionScope::enter();
     let context = h
         .runtime
         .sdk()
-        .and_then(|sdk| sdk.weapon.rocket_pair.as_ref()?.context(iterator));
+        .and_then(|sdk| sdk.weapon.rocket_multi_shot.as_ref()?.context(iterator));
     let pair = context.and_then(|(owner, captured, state)| {
         let (api, sdk) = h.runtime.api().zip(h.runtime.sdk())?;
         let weapon = captured.or_else(|| sdk.player.equipped_weapon(api, owner))?;
@@ -103,7 +110,10 @@ pub(super) unsafe extern "C" fn rocket_move_next(iterator: Object, method: *cons
             return None;
         }
         reapply_weapon_mods(h, weapon);
-        sdk.weapon.rocket_pair.as_ref()?.begin(api, weapon, state)
+        sdk.weapon
+            .rocket_multi_shot
+            .as_ref()?
+            .begin(api, weapon, state, commands::burst_count())
     });
     let result = unsafe { original(iterator, method) };
     drop(pair);
@@ -123,8 +133,9 @@ pub(super) unsafe extern "C" fn continuous(player: Object, method: *const c_void
         .sdk()
         .and_then(|sdk| sdk.player.current_weapon(player));
     let enabled = weapon.is_some_and(|weapon| can_repeat(h, player, weapon));
-    crate::core::double_tap::dispatch_pair(
+    crate::core::multi_shot::dispatch_shots(
         enabled,
+        commands::burst_count(),
         || weapon.is_some_and(|weapon| can_repeat(h, player, weapon)),
         || {
             if enabled && let Some(weapon) = weapon {

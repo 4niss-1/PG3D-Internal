@@ -48,6 +48,29 @@ class CompatibilityTests(unittest.TestCase):
         (self.dump / 'Player.cs').write_text('internal float 测试方法() { }\n')
         self.assertEqual(len(checker.check_contracts(self.root, [contract])), 1)
 
+    def test_empty_namespace_does_not_hide_the_following_class_name(self):
+        (self.sdk / 'player.rs').write_text('class_from_name(image, "", "测试类型");\n')
+        errors = checker.check_symbols(self.sdk, self.dump)
+        self.assertEqual(len(errors), 1)
+        self.assertIn('测试类型', errors[0])
+        (self.dump / 'Type.cs').write_text('internal class 测试类型 { }\n')
+        self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
+
+    def test_qualified_type_requires_its_declaring_namespace(self):
+        (self.sdk / 'player.rs').write_text('signature("PGCompany.Gui.测试类型");\n')
+        path = self.dump / 'Type.cs'
+        path.write_text('namespace Other;\ninternal class 测试类型 { }\n')
+        self.assertEqual(len(checker.check_symbols(self.sdk, self.dump)), 1)
+        path.write_text('namespace PGCompany.Gui;\ninternal class 测试类型 { }\n')
+        self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
+
+    def test_missing_declaring_type_is_reported_without_crashing(self):
+        contract = dict(role='animation', source='src/sdk/player.rs', dump='Removed.cs',
+                        member='测试方法', declaration='internal bool 测试方法() { }')
+        errors = checker.check_contracts(self.root, [contract])
+        self.assertEqual(len(errors), 1)
+        self.assertIn('declaring type is absent', errors[0])
+
 
 if __name__ == '__main__':
     unittest.main()

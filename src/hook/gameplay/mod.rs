@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use hudhook::mh::{MH_CreateHook, MH_DisableHook, MH_EnableHook};
 use parking_lot::{Mutex, RwLock};
 
-use crate::core::config::{self, AntiAimPitch};
+use crate::config::{self, AntiAimPitch};
 use crate::game::runtime::GameRuntime;
 use crate::game::state::PlayerRegistry;
 use crate::il2cpp::Object;
@@ -74,7 +74,7 @@ struct HookState {
     shoot_rocket_orig: Option<FnShootRocket>,
     rocket_wallbang_callback_originals:
         [Option<crate::sdk::weapon::wallbang_projectile::FnRocketWallbangCallback>; 4],
-    rocket_pair_original: Option<FnMoveNext>,
+    rocket_multi_shot_original: Option<FnMoveNext>,
     continuous_emission_original: Option<FnPlayerUpdate>,
     emission_originals: [Option<FnEmission>; EMISSION_COUNT],
     wallbang_ballistic_fixed_update_original: Option<wallbang_ballistic::FnBallisticFixedUpdate>,
@@ -146,10 +146,10 @@ impl Drop for CallGuard {
 mod actions;
 mod automation;
 mod connection;
-mod double_tap;
 mod input_block;
 mod install;
 mod movement;
+mod multi_shot;
 mod network;
 mod player;
 mod raycasts;

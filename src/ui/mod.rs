@@ -4,7 +4,7 @@ pub mod watermark;
 
 use hudhook::imgui::{Context, StyleColor, Ui};
 
-use crate::core::config;
+use crate::config;
 
 pub fn setup_style(ctx: &mut Context) {
     let style = ctx.style_mut();

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use hudhook::imgui::Ui;
 
-use crate::core::config::{Config, EspGroup};
+use crate::config::{Config, EspGroup};
 use crate::core::constants::colors;
 use crate::game::snapshots;
 use crate::ui::render::DrawUtil;

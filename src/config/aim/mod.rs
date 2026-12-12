@@ -77,5 +77,5 @@ impl Default for AimConfig {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/config/aim.rs"]
+#[path = "../../../tests/config/aim.rs"]
 mod tests;

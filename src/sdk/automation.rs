@@ -87,25 +87,25 @@ impl AutomationSdk {
         let selectors_cls = class("PGCompany.GameModeHub", "GMHModeMapSelector");
         let map_selector_cls = class("PGCompany.GameModeHub", "GMHMapSelector");
         let tab_cls = class("PGCompany.GameModeHub", "GMHMapTab");
-        let map_cls = class("PGCompany.GameModeHub", "不丕丏丞世七东丁丘");
+        let map_cls = class("PGCompany.GameModeHub", "丒下一世丗丕与丅万");
         let offset = |cls: Option<Class>, name: &str| cls.and_then(|c| api.field_offset(c, name));
 
         Some(Self {
             progression: progression::ProgressionSdk::resolve(api, game_image, _core_image),
             navigation: navigation::NavigationSdk::resolve(api, game_image, _core_image),
-            input_instance: field(input_cls, "<专业东丑丐丘丈丞丟>k__BackingField"),
-            input_current: offset(input_cls, "<丒丝丞丄上丛丏一丅>k__BackingField"),
-            input_previous: offset(input_cls, "世丌丑世丁丄一丞丌"),
+            input_instance: field(input_cls, "<丛三七七丛世世丆丏>k__BackingField"),
+            input_current: offset(input_cls, "<丄专东丗与业专丛丙>k__BackingField"),
+            input_previous: offset(input_cls, "下丘丝一丄丒丈上丙"),
             input_restore_previous: input_cls
-                .and_then(|c| api.method_with_signature(c, "丌且丞专丂万与丁与", &[])),
+                .and_then(|c| api.method_with_signature(c, "丁三丘且丂丄丌丐丕", &[])),
             input_flush: input_cls.and_then(|c| {
-                api.method_with_signature(c, "下丟上万丑丈丕丒专", &["System.Boolean"])
+                api.method_with_signature(c, "丁丛专万丏丈丂丘专", &["System.Boolean"])
             }),
-            gui_instance: field(gui_cls, "丟丂丝丝上丑丝丙世"),
+            gui_instance: field(gui_cls, "丙丙丏丄丞万上一上"),
             pause_panel: offset(gui_cls, "pausePanel"),
-            lobby_instance: field(lobby_cls, "业丅业万世丐万三上"),
+            lobby_instance: field(lobby_cls, "丘下一丐丕丑与东丝"),
             lobby_open_hub: method(lobby_cls, "GoToGameModeHub", 3),
-            result_instance: field(result_cls, "业丅业万世丐万三上"),
+            result_instance: field(result_cls, "丘下一丐丕丑与东丝"),
             result_finished: offset(result_cls, "finishedInterface"),
             result_tournament: offset(result_cls, "gmhTournamentResults"),
             result_start: offset(result_cls, "startInterfacePanel"),
@@ -127,27 +127,27 @@ impl AutomationSdk {
                 .and_then(|m| api.method_pointer(m)),
             joined_ptr: method(connection_cls, "OnJoinedRoom", 0)
                 .and_then(|m| api.method_pointer(m)),
-            connection_instance: field(controller_cls, "丛七上不丐东丅丈丑"),
+            connection_instance: field(controller_cls, "业万七丘丛七丕且丆"),
             reconnect_interface: offset(connection_cls, "reconnectInterface"),
             connection_cancel: method(connection_cls, "OnCancelButtonClick", 0),
             hub_selector: offset(hub_cls, "modeMapSelector"),
-            map_selector: offset(selectors_cls, "三万丄丝丛丗世丈丕"),
-            map_tabs: offset(map_selector_cls, "丄丏业丅丘世丘与下"),
-            map_models: offset(map_selector_cls, "丁不丁三七丂丗丞且"),
-            map_mode: offset(map_selector_cls, "一丕丂丞世丑丄丁丏"),
+            map_selector: offset(selectors_cls, "丌丛丟丈丘万丅丟丟"),
+            map_tabs: offset(map_selector_cls, "不丛世丆不丑丐万丂"),
+            map_models: offset(map_selector_cls, "丈丏丄东丄丆丗丙不"),
+            map_mode: offset(map_selector_cls, "丏丁丑丄丞与丕一丂"),
             map_mode_id: offset(
-                class("PGCompany.GameModeHub", "且丟不丝丐业东丘不"),
-                "丏上不业丐专丁七丗",
+                class("PGCompany.GameModeHub", "三丅丈业丁专丟丟丄"),
+                "万丟不丌丁丒业丛丗",
             ),
-            map_model: method(tab_cls, "丞业上丝丛业与一丐", 0),
-            map_name: method(map_cls, "丁与下丙丗与丌丐丗", 0),
+            map_model: method(tab_cls, "丙万且丆丞丟丑丗丝", 0),
+            map_name: method(map_cls, "丐丁业丕丄丏三丈丆", 0),
             map_click: method(tab_cls, "OnClick", 0),
-            respawn_instance: field(respawn_cls, "丑丝丈下下下丁丗丒"),
+            respawn_instance: field(respawn_cls, "丛丗丝丌丒专丘丏丂"),
             respawn_is_shown: method(respawn_cls, "get_isShown", 0),
             respawn_can_close: method(respawn_cls, "get_isCanClose", 0),
             respawn_go_battle: method(respawn_cls, "OnBtnGoBattleClick", 0),
             in_match: field(controller_cls, "mode"),
-            hub_instance: field(hub_cls, "下万丝丛业丁一丕丁"),
+            hub_instance: field(hub_cls, "上业三三专丝世业世"),
         })
     }
 

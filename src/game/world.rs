@@ -1,10 +1,7 @@
 //! Bounded registry of owned world observations; no managed pointers survive callbacks.
+use crate::config::{Config, EspGroup};
 use crate::{
-    core::{
-        config::{Config, EspGroup},
-        damage::ShotPath,
-        target_kind::TargetKind,
-    },
+    core::{damage::ShotPath, target_kind::TargetKind},
     game::entities::{EspSnapshot, HitboxPoint, ItemEntity, ItemKind, PlayerEntity},
     il2cpp::Il2CppApi,
     sdk::Pg3dSdk,
@@ -76,6 +73,7 @@ fn registry() -> &'static RwLock<Vec<Entry>> {
     static WORLD: OnceLock<RwLock<Vec<Entry>>> = OnceLock::new();
     WORLD.get_or_init(|| RwLock::new(Vec::new()))
 }
+
 pub fn wants_name(id: usize, now: Instant) -> bool {
     registry()
         .read()
@@ -191,7 +189,7 @@ pub fn append(api: &Il2CppApi, sdk: &Pg3dSdk, cfg: &Config, snapshot: &mut EspSn
                 let selected = if aim.profile.hitboxes.any_enabled() {
                     aim.profile
                         .hitboxes
-                        .is_enabled(crate::core::config::HitboxKind::ALL[index])
+                        .is_enabled(crate::config::HitboxKind::ALL[index])
                 } else {
                     index == 0
                 };

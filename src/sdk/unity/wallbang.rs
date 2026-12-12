@@ -5,7 +5,7 @@ use std::ffi::c_void;
 // Assembly-CSharp declarations in PG3D-SDK. The interface covers other native
 // damageables; concrete roots also protect colliders without that component.
 const PRESERVE_TYPES: [(&str, &str); 15] = [
-    ("", "东与一丈丄丅丒丟丁"),
+    ("", "世一世丝三丅丗东丏"),
     ("", "PlayerDamageable"),
     ("", "Player_move_c"),
     ("Rilisoft", "PetEngine"),

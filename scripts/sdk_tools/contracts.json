@@ -3,232 +3,232 @@
     "role": "view_yaw",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/FirstPersonControlSharp.cs",
-    "member": "丟丝丂业丂丙业丙丗",
-    "declaration": "private void 丟丝丂业丂丙业丙丗(float 丈七上丁上丄且东丑, float 三丈且丝丌与业丒丁, bool 丏世世丟一且不丞与 = true, bool 专丗丌丗丅且丞三丂 = true) { }"
+    "member": "七丘丅上丙丑七丒丌",
+    "declaration": "private void 七丘丅上丙丑七丒丌(float 丄丕且丐丅且丂丌丘, float 丂东丏丄丄与与丑丂, bool 丘且下丈丆下世丐一 = true, bool 丈丁丑不丝与丘丝丘 = true) { }"
   },
   {
     "role": "view_pitch",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/FirstPersonCamera.cs",
-    "member": "下不丏业三丁丅丕丁",
-    "declaration": "internal virtual void 下不丏业三丁丅丕丁(Vector2 丏丟七东上上且丑且, float 万丏东且东丕丞业上, bool 三万上专丛上丞丝世, bool 一七不丕三业三上丄 = false, bool 与与万丁万丘丟与丞 = false) { }"
+    "member": "丒上丝下且三丑下丝",
+    "declaration": "internal virtual void 丒上丝下且三丑下丝(Vector2 一丏上丌丈丈丘万丁, float 三业且且万丗丁下丁, bool 丑丁丞丄丙丄丞丒东, bool 七丒不专丗丞丆且专 = false, bool 下丆七丅且业丏上丗 = false) { }"
   },
   {
     "role": "animation_fps",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/FirstPersonControlSharp.cs",
-    "member": "丏万丂丁丈东丙丞万",
-    "declaration": "internal bool 丏万丂丁丈东丙丞万() { }"
+    "member": "一且丕丞丟丌上且丁",
+    "declaration": "internal bool 一且丕丞丟丌上且丁() { }"
   },
   {
     "role": "animation_tps",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/FirstPersonControlSharp.cs",
-    "member": "万专上丕业丅万丌丑",
-    "declaration": "internal bool 万专上丕业丅万丌丑() { }"
+    "member": "丄丝丈丆丌丑丟东丂",
+    "declaration": "internal bool 丄丝丈丆丌丑丟东丂() { }"
   },
   {
     "role": "equipped_weapon",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丒丞丛丗丅丙丆丝丈",
-    "declaration": "internal WeaponSounds 丒丞丛丗丅丙丆丝丈() { }"
+    "member": "丝丘丞丏丗丞丞丁下",
+    "declaration": "internal WeaponSounds 丝丘丞丏丗丞丞丁下() { }"
   },
   {
     "role": "bullet_mask",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丟丟丁专丄丁丕三丈",
-    "declaration": "internal static int 丟丟丁专丄丁丕三丈() { }"
+    "member": "丘丆丑丘丂不不丅丟",
+    "declaration": "internal static int 丘丆丑丘丂不不丅丟() { }"
   },
   {
     "role": "spawn_protection",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "与丟世丑专一丞丗上",
-    "declaration": "internal bool 与丟世丑专一丞丗上() { }"
+    "member": "业不丏丞丟丑不万丁",
+    "declaration": "internal bool 业不丏丞丟丑不万丁() { }"
   },
   {
     "role": "absorption",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/PlayerDamageable.cs",
-    "member": "丁业世七下七丅且丗",
-    "declaration": "private float 丁业世七下七丅且丗(float 丙世上丂业万丅丝丛, 且业丏与七丘东丝丞 丙七丘专上丑丄丆丌, bool 丂东丗三丄丛不业丄) { }"
+    "member": "丟丌丐东丘丒且丛丁",
+    "declaration": "private float 丟丌丐东丘丒且丛丁(float 丛东丁业丅一东七丐, 丆七丂不万万丆与下 丌丞万与丕东万丁丂, bool 丑丐丂下丆且一丅东) { }"
   },
   {
     "role": "projectile_spawn",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丒丒下万丁丌丞丄丗",
-    "declaration": "private void 丒丒下万丁丌丞丄丗(Rocket 丈丞丘下丟丈专丑丄, Vector3 丁丂丅丟世一七丘且, Quaternion 丌丁丞丗丘丕丗东丟, Vector3 丕丝丆上丕丞丒丞丕) { }"
+    "member": "一丕万丈业三丙专丐",
+    "declaration": "private void 一丕万丈业三丙专丐(Rocket 七业三丅丕下丛丄万, Vector3 丄七三丘丞下丘丅专, Quaternion 东丑丕三三万丄丅丂, Vector3 业丄三丗下丙不不丛) { }"
   },
   {
     "role": "weapon_damage",
     "source": "src/sdk/weapon/mod.rs",
     "dump": "Assembly-CSharp/WeaponSounds.cs",
-    "member": "东丂东丗丟丝丈与专",
-    "declaration": "internal float 东丂东丗丟丝丈与专(float 丟丞与丗丁万万丌丝 = 1, float 丘业丐丈丕丞三且丏 = 0, bool 丏丁丆丂东丏丞下丌 = false) { }"
+    "member": "丕丝万丙丈丘丞丏丈",
+    "declaration": "internal float 丕丝万丙丈丘丞丏丈(float 上丕丂上万三世一万 = 1, float 丛丝丙丈丄一丘上丈 = 0, bool 专丌丌万丂世丕丕上 = false) { }"
   },
   {
     "role": "weapon_renderers",
     "source": "src/sdk/weapon/mod.rs",
     "dump": "Assembly-CSharp/WeaponSounds.cs",
-    "member": "丄丏丄丕且不丅丄一",
-    "declaration": "private Renderer[] 丄丏丄丕且不丅丄一() { }"
+    "member": "世丂七丒丄不丄丛三",
+    "declaration": "private Renderer[] 世丂七丒丄不丄丛三() { }"
   },
   {
     "role": "projectile_force",
     "source": "src/sdk/weapon/mod.rs",
     "dump": "Assembly-CSharp/RocketSettings.cs",
-    "member": "世上丏丁专专丅万一",
-    "declaration": "internal float 世上丏丁专专丅万一() { }"
+    "member": "不丌丝丌专丏三一丐",
+    "declaration": "internal float 不丌丝丌专丏三一丐() { }"
   },
   {
     "role": "scope_sensitivity",
     "source": "src/sdk/scope.rs",
     "dump": "Assembly-CSharp/BaseCamera.cs",
-    "member": "上丛丕且且丅丅世丕",
-    "declaration": "internal float 上丛丕且且丅丅世丕() { }"
+    "member": "与万丄上丛丏丆东业",
+    "declaration": "internal float 与万丄上丛丏丆东业() { }"
   },
   {
     "role": "scope_factor",
     "source": "src/sdk/scope.rs",
     "dump": "Assembly-CSharp/BaseCamera.cs",
-    "member": "丙丄不丌丏丏丑三世",
-    "declaration": "internal float 丙丄不丌丏丏丑三世() { }"
+    "member": "丅丈丘丅丞下三丒与",
+    "declaration": "internal float 丅丈丘丅丞下三丒与() { }"
   },
   {
-    "role": "double_tap_emission_0",
-    "source": "src/sdk/weapon/double_tap.rs",
+    "role": "multi_shot_emission_0",
+    "source": "src/sdk/weapon/multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "与丁丄丝丂丒丐丘丘",
-    "declaration": "private void 与丁丄丝丂丒丐丘丘(WeaponSounds 世世丈下丆丟丆业下) { }"
+    "member": "丛与不丛丟丄丌七丛",
+    "declaration": "private void 丛与不丛丟丄丌七丛(WeaponSounds 丙一下丒丗万一三丐) { }"
   },
   {
-    "role": "double_tap_emission_1",
-    "source": "src/sdk/weapon/double_tap.rs",
+    "role": "multi_shot_emission_1",
+    "source": "src/sdk/weapon/multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "下丂下丙下丏东丞上",
-    "declaration": "private void 下丂下丙下丏东丞上(WeaponSounds 世世丈下丆丟丆业下) { }"
+    "member": "丟三丕丗丞丌丁丂丅",
+    "declaration": "private void 丟三丕丗丞丌丁丂丅(WeaponSounds 丙一下丒丗万一三丐) { }"
   },
   {
-    "role": "double_tap_emission_2",
-    "source": "src/sdk/weapon/double_tap.rs",
+    "role": "multi_shot_emission_2",
+    "source": "src/sdk/weapon/multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丛丏丂丞丏丗丂丂丆",
-    "declaration": "private void 丛丏丂丞丏丗丂丂丆(WeaponSounds 世世丈下丆丟丆业下) { }"
+    "member": "丐丑丈丐业业丐下丑",
+    "declaration": "private void 丐丑丈丐业业丐下丑(WeaponSounds 丙一下丒丗万一三丐) { }"
   },
   {
-    "role": "double_tap_emission_3",
-    "source": "src/sdk/weapon/double_tap.rs",
+    "role": "multi_shot_emission_3",
+    "source": "src/sdk/weapon/multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丑不丂世七丟丁下世",
-    "declaration": "private void 丑不丂世七丟丁下世(WeaponSounds 世世丈下丆丟丆业下) { }"
+    "member": "丆丒丌丅丈丒丟七丂",
+    "declaration": "private void 丆丒丌丅丈丒丟七丂(WeaponSounds 丙一下丒丗万一三丐) { }"
   },
   {
-    "role": "double_tap_emission_4",
-    "source": "src/sdk/weapon/double_tap.rs",
+    "role": "multi_shot_emission_4",
+    "source": "src/sdk/weapon/multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丙丘丕丝且丒丌且丐",
-    "declaration": "private void 丙丘丕丝且丒丌且丐(WeaponSounds 世世丈下丆丟丆业下) { }"
+    "member": "业丒丗下上丘丛业丞",
+    "declaration": "private void 业丒丗下上丘丛业丞(WeaponSounds 丙一下丒丗万一三丐) { }"
   },
   {
-    "role": "double_tap_emission_5",
-    "source": "src/sdk/weapon/double_tap.rs",
+    "role": "multi_shot_emission_5",
+    "source": "src/sdk/weapon/multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丏丙丟丁丌丂万丅丗",
-    "declaration": "private void 丏丙丟丁丌丂万丅丗(WeaponSounds 世世丈下丆丟丆业下) { }"
+    "member": "丟与丂下丌丟丁与丟",
+    "declaration": "private void 丟与丂下丌丟丁与丟(WeaponSounds 丙一下丒丗万一三丐) { }"
   },
   {
-    "role": "double_tap_emission_6",
-    "source": "src/sdk/weapon/double_tap.rs",
+    "role": "multi_shot_emission_6",
+    "source": "src/sdk/weapon/multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "一万七丟世丛丘丑丗",
-    "declaration": "private void 一万七丟世丛丘丑丗(WeaponSounds 世世丈下丆丟丆业下) { }"
+    "member": "万专丏万不三丘丂三",
+    "declaration": "private void 万专丏万不三丘丂三(WeaponSounds 丙一下丒丗万一三丐) { }"
   },
   {
-    "role": "double_tap_rocket_iterator",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_iterator",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丈业丈丏丐丈丑与丈",
-    "declaration": "private sealed class 丈业丈丏丐丈丑与丈 : IEnumerator<Object>, IEnumerator, IDisposable"
+    "member": "丗丈丌东丁且业丂丛",
+    "declaration": "public 丗丈丌东丁且业丂丛(int <>1__state) { }"
   },
   {
-    "role": "double_tap_rocket_context_0",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_context_0",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
     "member": "MoveNext",
     "declaration": "private override bool MoveNext() { }"
   },
   {
-    "role": "double_tap_rocket_context_1",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_context_1",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
     "member": "<>4__this",
     "declaration": "public Player_move_c <>4__this; //Field offset: 0x20"
   },
   {
-    "role": "double_tap_rocket_context_2",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_context_2",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
     "member": "<>1__state",
     "declaration": "private int <>1__state; //Field offset: 0x10"
   },
   {
-    "role": "double_tap_rocket_context_3",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_context_3",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
     "member": "<_curWeaponSounds>5__3",
     "declaration": "private WeaponSounds <_curWeaponSounds>5__3; //Field offset: 0x38"
   },
   {
-    "role": "double_tap_rocket_setting_0",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_setting_0",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/WeaponSounds.cs",
     "member": "countInSeriaBazooka",
     "declaration": "public int countInSeriaBazooka; //Field offset: 0x174"
   },
   {
-    "role": "double_tap_rocket_setting_1",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_setting_1",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/WeaponSounds.cs",
     "member": "stepTimeInSeriaBazooka",
     "declaration": "public float stepTimeInSeriaBazooka; //Field offset: 0x154"
   },
   {
-    "role": "double_tap_rocket_setting_2",
-    "source": "src/sdk/weapon/rocket_pair.rs",
+    "role": "multi_shot_rocket_setting_2",
+    "source": "src/sdk/weapon/rocket_multi_shot.rs",
     "dump": "Assembly-CSharp/WeaponSounds.cs",
     "member": "bazookaDelay",
     "declaration": "public float bazookaDelay; //Field offset: 0x14C"
   },
   {
-    "role": "double_tap_continuous",
+    "role": "multi_shot_continuous",
     "source": "src/sdk/weapon/mod.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丂丙不丌丝丒不丞丒",
-    "declaration": "private void 丂丙不丌丝丒不丞丒() { }"
+    "member": "丏与丘丑丐专丅与丑",
+    "declaration": "private void 丏与丘丑丐专丅与丑() { }"
   },
   {
     "role": "hitmarker_2",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/AimCrosshairController.cs",
-    "member": "丅三业东丘丕业业丅",
-    "declaration": "internal void 丅三业东丘丕业业丅(bool 上与丙丞世万且丁且, bool 丁一且业丆丑丝丝丂) { }"
+    "member": "丅丄一业三丙丅丛下",
+    "declaration": "internal void 丅丄一业三丙丅丛下(bool 丗东丑丕且世世一世, bool 丌万专不丄丅不一专) { }"
   },
   {
     "role": "hitmarker_3",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/AimCrosshairController.cs",
-    "member": "业丙丝丛丂三丅上万",
-    "declaration": "internal void 业丙丝丛丂三丅上万(bool 丄丛东不不世不一丘, bool 丗世丏下三丌下业三, bool 丁一且业丆丑丝丝丂 = false) { }"
+    "member": "东丆丆万丄下丂东不",
+    "declaration": "internal void 东丆丆万丄下丂东不(bool 丗不丈丂丝丏世万丒, bool 丑业丑丆丘世丈且丁, bool 丌万专不丄丅不一专 = false) { }"
   },
   {
     "role": "weapon_manager_instance",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/WeaponManager.cs",
-    "member": "且且与不丐丑丑丂丟",
-    "declaration": "internal static WeaponManager 且且与不丐丑丑丂丟; //Field offset: 0x2C8"
+    "member": "丄丆丅丒丝丌业丌丕",
+    "declaration": "internal static WeaponManager 丄丆丅丒丝丌业丌丕; //Field offset: 0x2D8"
   },
   {
     "role": "wallbang_bulletBreakout",
@@ -275,28 +275,28 @@
   {
     "role": "wallbang_effect_query",
     "source": "src/sdk/weapon/wallbang_effect.rs",
-    "dump": "Assembly-CSharp/丙一丒丄丂丈与东不.cs",
-    "member": "丑丛七与不丒丙丝丗",
-    "declaration": "internal bool 丑丛七与不丒丙丝丗(丒丏三七业丈上丗丒 一东丁丟上丙丒丗丆) { }"
+    "dump": "Assembly-CSharp/下且且丒不且丈丗丐.cs",
+    "member": "下丙且东业丏丅三不",
+    "declaration": "internal bool 下丙且东业丏丅三不(丞丄丁丏下丒丕一一 三东世下丞且丁丑丒) { }"
   },
   {
     "role": "wallbang_effect_owner",
     "source": "src/sdk/weapon/wallbang_effect.rs",
-    "dump": "Assembly-CSharp/丙一丒丄丂丈与东不.cs",
-    "member": "业下丁一不东丙丈丛",
-    "declaration": "internal Player_move_c 业下丁一不东丙丈丛; //Field offset: 0x28"
+    "dump": "Assembly-CSharp/下且且丒不且丈丗丐.cs",
+    "member": "丗丄万丄丐丙丐丙丟",
+    "declaration": "internal Player_move_c 丗丄万丄丐丙丐丙丟; //Field offset: 0x28"
   },
   {
     "role": "wallbang_player_effects",
     "source": "src/sdk/weapon/wallbang_effect.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丄丏上丛上七与丅专",
-    "declaration": "private 丙一丒丄丂丈与东不 丄丏上丛上七与丅专; //Field offset: 0xD18"
+    "member": "下丑下丌丝丕丑专丝",
+    "declaration": "private 下且且丒不且丈丗丐 下丑下丌丝丕丑专丝; //Field offset: 0xD18"
   },
   {
     "role": "wallbang_effect_id",
     "source": "src/sdk/weapon/wallbang_effect.rs",
-    "dump": "Assembly-CSharp/丒丏三七业丈上丗丒.cs",
+    "dump": "Assembly-CSharp/丞丄丁丏下丒丕一一.cs",
     "member": "BreakOutAllWeapons",
     "declaration": "BreakOutAllWeapons = 33,"
   },
@@ -305,7 +305,7 @@
     "source": "src/sdk/weapon/wallbang_obstruction.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
     "member": "IsTargetBehindThickWall",
-    "declaration": "public bool IsTargetBehindThickWall(Transform 下丑丞丛丛丏世丐丆, float 丏丘丛专丒丛丙丑丑) { }"
+    "declaration": "public bool IsTargetBehindThickWall(Transform 上世业且丁丝且丆丘, float 且上丏丁丈丕下与万) { }"
   },
   {
     "role": "wallbang_ballistic_fixed_update",
@@ -319,70 +319,70 @@
     "source": "src/sdk/weapon/wallbang_ballistic.rs",
     "dump": "Assembly-CSharp/BallisticBullet.cs",
     "member": "StartBullet",
-    "declaration": "public void StartBullet(丈三丂专丕上丟丄三 丕一丟丞三丈丟一丘, Vector3 世丛丈丐业三丅七丐, Vector3 世丘丆七且丕与丈且, Vector3 东不丘丌丈丗一丐与, bool 不丌丒丙一丕丈专丆, RaycastHit 丈丅丟丛与一与不丝) { }"
+    "declaration": "public void StartBullet(丅丝丂丑丄丈世丂丌 一世丐丟丄丝东丟丛, Vector3 三丞与丘丐丌下世上, Vector3 专丄丝丕丑专丐下丟, Vector3 丙丟丌丕丄丙丗不不, bool 丐丙丙丄下万上丟丕, RaycastHit 丗上一丁业丈上丞丛) { }"
   },
   {
     "role": "wallbang_ballistic_weapon",
     "source": "src/sdk/weapon/wallbang_ballistic.rs",
     "dump": "Assembly-CSharp/BallisticBullet.cs",
-    "member": "丁上丟业一丕丝专丝",
-    "declaration": "private WeaponSounds 丁上丟业一丕丝专丝; //Field offset: 0x38"
+    "member": "世丄专上丛丐丝专丅",
+    "declaration": "private WeaponSounds 世丄专上丛丐丝专丅; //Field offset: 0x38"
   },
   {
     "role": "wallbang_ballistic_context",
     "source": "src/sdk/weapon/wallbang_ballistic.rs",
     "dump": "Assembly-CSharp/BallisticBullet.cs",
-    "member": "一丕且万丟东丗丒专",
-    "declaration": "private 丈三丂专丕上丟丄三 一丕且万丟东丗丒专; //Field offset: 0x40"
+    "member": "丐丌七丂丁丙丑丑不",
+    "declaration": "private 丅丝丂丑丄丈世丂丌 丐丌七丂丁丙丑丑不; //Field offset: 0x40"
   },
   {
     "role": "wallbang_ballistic_context_weapon",
     "source": "src/sdk/weapon/wallbang_ballistic.rs",
-    "dump": "Assembly-CSharp/PGCompany/Gui/丈三丂专丕上丟丄三.cs",
-    "member": "丏丌丒七丟丌丟专与",
-    "declaration": "private readonly WeaponSounds 丏丌丒七丟丌丟专与; //Field offset: 0x18"
+    "dump": "Assembly-CSharp/PGCompany/Gui/丅丝丂丑丄丈世丂丌.cs",
+    "member": "丒丌丟丏三一丕世上",
+    "declaration": "private readonly WeaponSounds 丒丌丟丏三一丕世上; //Field offset: 0x18"
   },
   {
     "role": "wallbang_ballistic_owner",
     "source": "src/sdk/weapon/wallbang_ballistic.rs",
     "dump": "Assembly-CSharp/WeaponSounds.cs",
-    "member": "与万丙丛丗丙丆丌且",
-    "declaration": "private Player_move_c 与万丙丛丗丙丆丌且; //Field offset: 0x610"
+    "member": "丒丁丆万丌丑世丂丝",
+    "declaration": "private Player_move_c 丒丁丆万丌丑世丂丝; //Field offset: 0x610"
   },
   {
     "role": "wallbang_projectile_OnCollisionEnter",
     "source": "src/sdk/weapon/wallbang_projectile.rs",
     "dump": "Assembly-CSharp/Rocket.cs",
     "member": "OnCollisionEnter",
-    "declaration": "private void OnCollisionEnter(Collision 东丙丘丘万七且专丗) { }"
+    "declaration": "private void OnCollisionEnter(Collision 丙丁不下下丅东丄三) { }"
   },
   {
     "role": "wallbang_projectile_OnTriggerEnter",
     "source": "src/sdk/weapon/wallbang_projectile.rs",
     "dump": "Assembly-CSharp/Rocket.cs",
     "member": "OnTriggerEnter",
-    "declaration": "private void OnTriggerEnter(Collider 东丙丘丘万七且专丗) { }"
+    "declaration": "private void OnTriggerEnter(Collider 丙丁不下下丅东丄三) { }"
   },
   {
     "role": "wallbang_projectile_OnTriggerStay",
     "source": "src/sdk/weapon/wallbang_projectile.rs",
     "dump": "Assembly-CSharp/Rocket.cs",
     "member": "OnTriggerStay",
-    "declaration": "private void OnTriggerStay(Collider 东丙丘丘万七且专丗) { }"
+    "declaration": "private void OnTriggerStay(Collider 丙丁不下下丅东丄三) { }"
   },
   {
     "role": "wallbang_projectile_OnTriggerExit",
     "source": "src/sdk/weapon/wallbang_projectile.rs",
     "dump": "Assembly-CSharp/Rocket.cs",
     "member": "OnTriggerExit",
-    "declaration": "private void OnTriggerExit(Collider 东丙丘丘万七且专丗) { }"
+    "declaration": "private void OnTriggerExit(Collider 丙丁不下下丅东丄三) { }"
   },
   {
     "role": "wallbang_projectile_七三丌三东七七丕丄",
     "source": "src/sdk/weapon/wallbang_projectile.rs",
     "dump": "Assembly-CSharp/Rocket.cs",
-    "member": "七三丌三东七七丕丄",
-    "declaration": "private Player_move_c 七三丌三东七七丕丄; //Field offset: 0x250"
+    "member": "东丕丝万业丂丆丁丈",
+    "declaration": "private Player_move_c 东丕丝万业丂丆丁丈; //Field offset: 0x250"
   },
   {
     "role": "wallbang_projectile_throughWalls",
@@ -390,5 +390,12 @@
     "dump": "Assembly-CSharp/RocketSettings.cs",
     "member": "throughWalls",
     "declaration": "public bool throughWalls; //Field offset: 0x8F"
+  },
+  {
+    "role": "world_bonus_respawning",
+    "source": "src/sdk/world.rs",
+    "dump": "Assembly-CSharp/BonusPickup.cs",
+    "member": "isRespawning",
+    "declaration": "public bool isRespawning; //Field offset: 0x68"
   }
 ]

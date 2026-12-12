@@ -106,7 +106,7 @@ impl PlayerSdk {
         let update_ptr = api.method_pointer(api.method_from_name(player_cls, "Update", 0)?)?;
 
         let synch_cls = game_cls("", "PlayerSynchStream");
-        let stream_cls = game_cls("", "万万丐专世丟七丝丏");
+        let stream_cls = game_cls("", "丙丁丗丛丄丙丒七东");
         let hb_cls = game_cls("PGCompany.Gui", "HealthBarByMeshRenderer");
         let skin_cls = game_cls("", "SkinName");
         let gui_cls = game_cls("", "InGameGUI");
@@ -126,18 +126,18 @@ impl PlayerSdk {
         let sdk = Self {
             update_ptr,
             fixed_update_ptr: method_ptr(Some(player_cls), "FixedUpdate", 0),
-            shoot_rocket_ptr: method_ptr(Some(player_cls), "丒丒下万丁丌丞丄丗", 4),
+            shoot_rocket_ptr: method_ptr(Some(player_cls), "一丕万丈业三丙专丐", 4),
             synch_serialize_ptr: method_ptr(synch_cls, "OnPhotonSerializeView", 2),
             synch_player_off: field(synch_cls, "playerMovec"),
-            synch_transform_off: field(synch_cls, "丌丙下丆业丒且一丄"),
-            stream_writing_off: field(stream_cls, "丙丂丄丝一丟且七业"),
-            bullet_mask_method: api.method_from_name(player_cls, "丟丟丁专丄丁丕三丈", 0),
-            pending_rockets_off: api.field_offset(player_cls, "专丑丌东不丌万丘且"),
-            is_immortal_method: api.method_from_name(player_cls, "与丟世丑专一丞丗上", 0),
-            temp_invuln_off: api.field_offset(player_cls, "丛丞丆丗丙丈丟不丑"),
-            gui_instance_field: gui_cls.and_then(|c| api.field_from_name(c, "丟丂丝丝上丑丝丙世")),
+            synch_transform_off: field(synch_cls, "上专七万丂丅丑七丙"),
+            stream_writing_off: field(stream_cls, "丝世丈丁丕丞丅七七"),
+            bullet_mask_method: api.method_from_name(player_cls, "丘丆丑丘丂不不丅丟", 0),
+            pending_rockets_off: api.field_offset(player_cls, "丞世丒丆上与东丘丞"),
+            is_immortal_method: api.method_from_name(player_cls, "业不丏丞丟丑不万丁", 0),
+            temp_invuln_off: api.field_offset(player_cls, "丟业丒丗下且丂丐不"),
+            gui_instance_field: gui_cls.and_then(|c| api.field_from_name(c, "丙丙丏丄丞万上一上")),
             weapon_manager_field: weapon_mgr_cls
-                .and_then(|c| api.field_from_name(c, "且且与不丐丑丑丂丟")),
+                .and_then(|c| api.field_from_name(c, "丄丆丅丒丝丌业丌丕")),
             weapon_manager_player_off: field(weapon_mgr_cls, "myPlayerMoveC"),
             fire_button_type: button_cls
                 .and_then(|c| api.reflection_type(c))
@@ -149,10 +149,10 @@ impl PlayerSdk {
             get_fire_pressed: method(touch_cls, "get_isPressed", 0),
             set_fire_pressed: method(button_cls, "SetPressed", 1),
             animation_parameters: [
-                "丞丒丝七丈丆丘不丙",
-                "丏丈丑丞丛丞丙丐丙",
-                "丑业丝专三丛丂七三",
-                "世与丙丒丌丗丛丂不",
+                "丘丝丂专丏上上东丙",
+                "丗且世丏丕上丈丟丏",
+                "七业丞丟丙丝丝丌丟",
+                "丕丅丕世丈丒三上丛",
             ]
             .map(|name| field(anim_cls, name)),
             model_renderer_offsets: [
@@ -174,11 +174,11 @@ impl PlayerSdk {
             damageable_off: api.field_offset_by_type(player_cls, "PlayerDamageable"),
             health_bar_off: api.field_offset(player_cls, "HealthBarByMeshRendererPlayerBody"),
             mech_health_bar_off: api.field_offset(player_cls, "HealthBarByMeshRendererMechBody"),
-            is_mech_off: api.field_offset(player_cls, "丒专丄丂丗专丝下丘"),
-            hb_max_health_off: field(hb_cls, "七丞丞丞业东七丞丂").unwrap_or(0x50),
-            hb_max_armor_off: field(hb_cls, "上业丄丆世丞丌东丘").unwrap_or(0x54),
-            hb_cur_health_off: field(hb_cls, "世丙丗丆下万丝三丈").unwrap_or(0x58),
-            hb_cur_armor_off: field(hb_cls, "丒东七丝上业丗丗丞").unwrap_or(0x5C),
+            is_mech_off: api.field_offset(player_cls, "三丄丅丁丗三与三丄"),
+            hb_max_health_off: field(hb_cls, "下丌一丕三丐业丈丂").unwrap_or(0x50),
+            hb_max_armor_off: field(hb_cls, "丛专且丅一不且东丏").unwrap_or(0x54),
+            hb_cur_health_off: field(hb_cls, "不丅不丁与丛与丗丕").unwrap_or(0x58),
+            hb_cur_armor_off: field(hb_cls, "七与丆丕业世七业与").unwrap_or(0x5C),
             control_off: field(skin_cls, "firstPersonControl"),
             character_off: field(skin_cls, "character"),
             camera_off: field(control_cls, "playerCamera"),
@@ -187,8 +187,8 @@ impl PlayerSdk {
             max_neg_vy_off: field(control_cls, "maxNegativeVelocityYPerFrame"),
             max_pos_vy_off: field(control_cls, "maxPositiveVelocityYPerFrame"),
             skin_late_update_ptr: method_ptr(skin_cls, "LateUpdate", 0),
-            animation_tps_mode_ptr: method_ptr(control_cls, "万专上丕业丅万丌丑", 0),
-            animation_fps_mode_ptr: method_ptr(control_cls, "丏万丂丁丈东丙丞万", 0),
+            animation_tps_mode_ptr: method_ptr(control_cls, "丄丝丈丆丌丑丟东丂", 0),
+            animation_fps_mode_ptr: method_ptr(control_cls, "一且丕丞丟丌上且丁", 0),
             animation_late_ptr: method_ptr(anim_cls, "LateUpdate", 0),
             skin_player_off: field(skin_cls, "playerMoveC"),
             player_animation_off: field(skin_cls, "playerAnimation"),
@@ -197,25 +197,25 @@ impl PlayerSdk {
             weapon_points_off: ["weaponPoint", "weaponPointNotMine"]
                 .map(|name| field(anim_cls, name)),
             held_rig_off: field(control_cls, "playerGameObject"),
-            equipped_weapon: api.method_from_name(player_cls, "丒丞丛丗丅丙丆丝丈", 0),
+            equipped_weapon: api.method_from_name(player_cls, "丝丘丞丏丗丞丞丁下", 0),
             player_animator_off: field(anim_cls, "animator"),
             third_animation_off: skin_cls
                 .and_then(|c| api.field_offset_by_type(c, "ThirdPersonAnimationWrapper")),
             third_renderers_off: field(third_anim_cls, "playerRenderers"),
             third_animator_off: field(third_anim_cls, "animator"),
-            rotate_view: method(control_cls, "丟丝丂业丂丙业丙丗", 4),
-            pitch_view: method(camera_cls, "下不丏业三丁丅丕丁", 5),
+            rotate_view: method(control_cls, "七丘丅上丙丑七丒丌", 4),
+            pitch_view: method(camera_cls, "丒上丝下且三丑下丝", 5),
             skin_is_mine_off: field(skin_cls, "isMine"),
             skin_fps_obj_off: field(skin_cls, "FPSplayerObject"),
             skin_arms_off: field(skin_cls, "armsRoot"),
             skin_body_layer_off: field(skin_cls, "bodyLayer"),
             skin_head_obj_off: field(skin_cls, "headObj"),
-            hitmarker_2_ptr: method_ptr(crosshair_cls, "丅三业东丘丕业业丅", 2),
-            hitmarker_3_ptr: method_ptr(crosshair_cls, "业丙丝丛丂三丅上万", 3),
+            hitmarker_2_ptr: method_ptr(crosshair_cls, "丅丄一业三丙丅丛下", 2),
+            hitmarker_3_ptr: method_ptr(crosshair_cls, "东丆丆万丄下丂东不", 3),
             damageable_is_dead: method(dmg_cls, "IsDead", 0),
             damageable_is_enemy_to: method(dmg_cls, "IsEnemyTo", 1),
             damageable_get_max_health: method(dmg_cls, "get_maxHealth", 0),
-            damageable_absorption_scale: method(dmg_cls, "丁业世七下七丅且丗", 3),
+            damageable_absorption_scale: method(dmg_cls, "丟丌丐东丘丒且丛丁", 3),
         };
         sdk.record_bindings();
         Some(sdk)

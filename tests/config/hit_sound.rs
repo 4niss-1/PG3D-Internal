@@ -1,5 +1,5 @@
 use super::hit_sound::{raw_wav, scale_wav_volume};
-use crate::core::config::HitSoundKind;
+use crate::config::HitSoundKind;
 
 #[test]
 fn all_embedded_hitsounds_are_valid_pcm_wav_and_scale_volume() {
