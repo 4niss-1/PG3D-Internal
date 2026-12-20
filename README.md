@@ -15,6 +15,11 @@
   <img alt="opezdolsense preview" src="assets/preview.png" width="800">
 </div>
 
+## Discontinued
+
+This project is no longer maintained and will not receive updates for future game versions.
+The repository stays public (unarchived) so you can still fork, star, or use it as a reference alongside [PG3D-SDK](https://github.com/theremila/PG3D-SDK).
+
 ## Features
 
 - **Aim**: Legit and Ragebot modes, Silent Aim, Auto Fire, Auto Scope, projectile prediction, hitbox selection, visibility and team checks, Auto-Wall, minimum damage and lethal-hit follow-up targeting for Multi Shot. Global settings with per-weapon-category overrides.
