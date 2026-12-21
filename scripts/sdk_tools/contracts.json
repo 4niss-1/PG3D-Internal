@@ -42,6 +42,13 @@
     "declaration": "internal static int 下丝丁丐丂下丛东万() { }"
   },
   {
+    "role": "fire_gui_instance",
+    "source": "src/sdk/player/mod.rs",
+    "dump": "Assembly-CSharp/InGameGUI.cs",
+    "member": "丟丑丒且三丁业丞丕",
+    "declaration": "internal static InGameGUI 丟丑丒且三丁业丞丕; //Field offset: 0x0"
+  },
+  {
     "role": "spawn_protection",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
