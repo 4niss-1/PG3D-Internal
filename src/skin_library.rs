@@ -474,7 +474,7 @@ impl SkinLibrary {
                 return;
             }
         }
-        self.status = format!("Imported {imported} existing local PG3D skin(s); skipped {skipped} unsupported or duplicate entr(y/ies). No registry values were changed.");
+        self.status = format!("Imported {imported} existing local PG3D skin(s); skipped {skipped} unsupported or duplicate entries. No registry values were changed.");
     }
 
     pub fn import_paths(&mut self, paths: Vec<PathBuf>) {
@@ -542,15 +542,25 @@ impl SkinLibrary {
     }
 
     fn allocate_id(&self) -> String {
-        let now = dotnet_ticks();
-        let lowest = self.entries
-            .iter()
-            .filter_map(|entry| entry.id.parse::<u128>().ok())
-            .min();
-        let candidate = lowest
-            .map(|value| value.saturating_sub(TICKS_PER_DAY))
-            .unwrap_or_else(|| now.saturating_sub(TICKS_PER_DAY));
-        candidate.max(1).to_string()
+        let mut candidate = dotnet_ticks().saturating_sub(TICKS_PER_DAY);
+        loop {
+            if candidate > 0 {
+                let id = candidate.to_string();
+                if !self.entries.iter().any(|entry| entry.id == id) {
+                    return id;
+                }
+                candidate = candidate.saturating_sub(TICKS_PER_DAY);
+            } else {
+                let mut fallback = 1u128;
+                loop {
+                    let id = fallback.to_string();
+                    if !self.entries.iter().any(|entry| entry.id == id) {
+                        return id;
+                    }
+                    fallback = fallback.saturating_add(1);
+                }
+            }
+        }
     }
 
     pub fn rename_selected(&mut self) {
