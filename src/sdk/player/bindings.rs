@@ -32,5 +32,26 @@ impl PlayerSdk {
                     && self.stream_writing_off.is_some(),
             )
         });
+        crate::core::diagnostics::record_event(|| {
+            format!(
+                "[sdk.player.model] skin={} animation_wrapper={} animator={} head_bone={} root_bone={} body_renderers={:?} fps_renderer={} third_animation={} third_animator={} third_renderers={}",
+                self.skin_name_off.is_some(),
+                self.player_animation_off.is_some(),
+                self.player_animator_off.is_some(),
+                self.model_head_off.is_some(),
+                self.model_root_off.is_some(),
+                self.model_renderer_offsets.map(|offset| offset.is_some()),
+                self.fps_renderer_off.is_some(),
+                self.third_animation_off.is_some(),
+                self.third_animator_off.is_some(),
+                self.third_renderers_off.is_some(),
+            )
+        });
+        crate::core::diagnostics::record_event(|| {
+            format!(
+                "[sdk.player.model_animation] parameter_offsets={:?}",
+                self.animation_parameters.map(|offset| offset.is_some()),
+            )
+        });
     }
 }
