@@ -45,6 +45,10 @@ pub struct Aimbot;
 impl Aimbot {
     pub fn render_and_tick(&mut self, ui: &Ui, cfg: &Config) {
         if !cfg.aim.enabled {
+            crate::core::diagnostics::record(
+                crate::core::diagnostics::DiagChannel::AimRender,
+                || "[aim.render] skip=disabled".into(),
+            );
             self.reset();
             commands::set_burst_count(1);
             commands::set_silent_target(None);
@@ -57,6 +61,17 @@ impl Aimbot {
         let snap = snapshots::snapshot_lock().read();
         let resolved = cfg.aim.resolve(snap.weapon_category);
         if !resolved.active {
+            crate::core::diagnostics::record(
+                crate::core::diagnostics::DiagChannel::AimRender,
+                || {
+                    format!(
+                        "[aim.render] skip=inactive category_present={} players={} updated={}",
+                        snap.weapon_category.is_some(),
+                        snap.players.len(),
+                        snap.updated_at.is_some(),
+                    )
+                },
+            );
             self.reset();
             commands::set_burst_count(1);
             commands::set_silent_target(None);
@@ -65,6 +80,22 @@ impl Aimbot {
         let aim = resolved.profile;
         let is_silent = aim.is_silent();
         let is_auto_fire = aim.is_auto_fire();
+        let key_active = is_key_active(aim.key);
+        crate::core::diagnostics::record(
+            crate::core::diagnostics::DiagChannel::AimRender,
+            || {
+                format!(
+                    "[aim.render] active=true menu_open={} silent={} auto_fire={} key_active={} category_present={} players={} updated={}",
+                    cfg.menu_open,
+                    is_silent,
+                    is_auto_fire,
+                    key_active,
+                    snap.weapon_category.is_some(),
+                    snap.players.len(),
+                    snap.updated_at.is_some(),
+                )
+            },
+        );
 
         let cam_fov_deg = if snap.cam_fov_deg > 5.0 {
             snap.cam_fov_deg
@@ -79,7 +110,7 @@ impl Aimbot {
             DrawUtil::background(ui).circle(center, radius_px, colors::AIM_FOV, 1.0);
         }
 
-        if cfg.menu_open || !(is_auto_fire || is_key_active(aim.key)) {
+        if cfg.menu_open || !(is_auto_fire || key_active) {
             self.reset();
             commands::set_burst_count(1);
             commands::set_silent_target(None);
@@ -106,6 +137,7 @@ impl Aimbot {
         let max_fov = aim.fov.clamp(1.0, 180.0);
         let mut best: Option<AimCandidate> = None;
         let mut second_best: Option<AimCandidate> = None;
+        let mut eligible_candidates = 0usize;
 
         for player in &snap.players {
             if !aim.targets.allows(player.kind) {
@@ -171,6 +203,7 @@ impl Aimbot {
                 if angle_deg > max_fov {
                     continue;
                 }
+                eligible_candidates += 1;
 
                 let candidate = AimCandidate {
                     score: RageScore::new(
@@ -218,6 +251,17 @@ impl Aimbot {
             }
         }
 
+        crate::core::diagnostics::record(
+            crate::core::diagnostics::DiagChannel::AimSelection,
+            || {
+                format!(
+                    "[aim.selection] players={} eligible_candidates={} selected={}",
+                    snap.players.len(),
+                    eligible_candidates,
+                    best.is_some(),
+                )
+            },
+        );
         let Some(chosen) = best else {
             self.reset();
             commands::set_burst_count(1);
