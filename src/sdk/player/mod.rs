@@ -135,7 +135,7 @@ impl PlayerSdk {
             pending_rockets_off: api.field_offset(player_cls, "丞世丒丆上与东丘丞"),
             is_immortal_method: api.method_from_name(player_cls, "业不丏丞丟丑不万丁", 0),
             temp_invuln_off: api.field_offset(player_cls, "丟业丒丗下且丂丐不"),
-            gui_instance_field: gui_cls.and_then(|c| api.field_from_name(c, "丙丙丏丄丞万上一上")),
+            gui_instance_field: gui_cls.and_then(|c| api.field_from_name(c, "丟丑丒且三丁业丞丕")),
             weapon_manager_field: weapon_mgr_cls
                 .and_then(|c| api.field_from_name(c, "丄丆丅丒丝丌业丌丕")),
             weapon_manager_player_off: field(weapon_mgr_cls, "myPlayerMoveC"),
