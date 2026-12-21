@@ -91,7 +91,7 @@ fn native_projectile_loop_gets_two_iterations_without_waits_and_restores_setting
             interval: 0.1,
             launch_delay: 0.25,
         };
-        let pair = bindings.begin(&api, weapon.object(), 1).unwrap();
+        let pair = bindings.begin(&api, weapon.object(), 1, 2).unwrap();
         assert_eq!(weapon.count, count * 2);
         assert_eq!(weapon.interval, 0.0);
         assert_eq!(weapon.launch_delay, 0.0);
@@ -114,7 +114,7 @@ fn malformed_counts_and_retain_failure_do_not_mutate_weapon() {
             interval: 0.1,
             launch_delay: 0.25,
         };
-        assert!(bindings.begin(&api, weapon.object(), 1).is_none());
+        assert!(bindings.begin(&api, weapon.object(), 1, 2).is_none());
         assert_eq!(weapon.count, count);
         assert_eq!(weapon.interval, 0.1);
         assert_eq!(api.retained.get(), 0);
@@ -128,7 +128,7 @@ fn malformed_counts_and_retain_failure_do_not_mutate_weapon() {
         interval: 0.1,
         launch_delay: 0.25,
     };
-    assert!(bindings.begin(&api, weapon.object(), 1).is_none());
+    assert!(bindings.begin(&api, weapon.object(), 1, 2).is_none());
     assert_eq!(weapon.count, 1);
 }
 
@@ -153,10 +153,10 @@ fn initial_native_prefire_wait_is_preserved_then_pair_is_synchronous() {
         interval: 0.1,
         launch_delay: 0.25,
     };
-    assert!(bindings.begin(&api, weapon.object(), 0).is_none());
+    assert!(bindings.begin(&api, weapon.object(), 0, 2).is_none());
     assert_eq!(weapon.count, 1);
     assert_eq!(weapon.launch_delay, 0.25);
-    let pair = bindings.begin(&api, weapon.object(), 1).unwrap();
+    let pair = bindings.begin(&api, weapon.object(), 1, 2).unwrap();
     assert_eq!(weapon.count, 2);
     assert_eq!(weapon.launch_delay, 0.0);
     assert_eq!(weapon.interval, 0.0);
@@ -174,11 +174,11 @@ fn completed_iterator_never_restarts_a_pair() {
         launch_delay: 0.0,
     };
     for state in [-1, 3, i32::MAX] {
-        assert!(bindings.begin(&api, weapon.object(), state).is_none());
+        assert!(bindings.begin(&api, weapon.object(), state, 2).is_none());
         assert_eq!(weapon.count, 1);
         assert_eq!(api.retained.get(), 0);
     }
-    let pair = bindings.begin(&api, weapon.object(), 0).unwrap();
+    let pair = bindings.begin(&api, weapon.object(), 0, 2).unwrap();
     assert_eq!(weapon.count, 2);
     drop(pair);
     assert_eq!(weapon.count, 1);
