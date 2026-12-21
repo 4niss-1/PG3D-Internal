@@ -18,7 +18,7 @@
 ## Discontinued
 
 This project is no longer maintained and will not receive updates for future game versions.
-The repository stays public (unarchived) so you can still fork, star, or use it as a reference alongside [PG3D-SDK](https://github.com/theremila/PG3D-SDK).
+The repository stays public (unarchived) so you can still fork, star, or use it as a reference alongside [the refreshed PG3D-SDK metadata branch](https://github.com/4niss-1/PG3D-SDK/tree/game-revision-update).
 
 ## Features
 
@@ -74,8 +74,8 @@ python3 scripts/sdk_reference.py
 ```
 
 Tests are grouped under `tests/<subsystem>`. Generated SDK headers cover the full
-Cpp2IL dump in [PG3D-SDK](https://github.com/theremila/PG3D-SDK).
-Clone it beside this project, or set `PG3D_SDK_REPO` to its location.
+Cpp2IL dump in [the refreshed PG3D-SDK branch](https://github.com/4niss-1/PG3D-SDK/tree/game-revision-update).
+Clone the refreshed branch beside this project with `git clone --branch game-revision-update https://github.com/4niss-1/PG3D-SDK.git ../PG3D-SDK`, or set `PG3D_SDK_REPO` to its location.
 The full check requires a matching local dump; see [SDK setup](docs/porting.md#local-dump-setup).
 See [architecture](docs/architecture.md) for module and test ownership.
 
