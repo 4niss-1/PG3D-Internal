@@ -1,13 +1,13 @@
 # Porting the SDK
 
-Start with [PG3D-SDK's reference index](https://github.com/theremila/PG3D-SDK/blob/main/references/index.h). Each header retains managed declarations, owners, attributes, source lines and field offsets from the matching game revision. These are C++17 metadata descriptors, not native object layouts or callable wrappers. A declaration match does not prove equivalent gameplay behavior.
+Start with the [refreshed PG3D-SDK reference index](https://github.com/4niss-1/PG3D-SDK/blob/game-revision-update/references/index.h). Each header retains managed declarations, owners, attributes, source lines and field offsets from the matching game revision. These are C++17 metadata descriptors, not native object layouts or callable wrappers. A declaration match does not prove equivalent gameplay behavior.
 
 ## Local dump setup
 
 The dump, references and generation tools live in their own repository:
 
 ```sh
-git clone https://github.com/theremila/PG3D-SDK.git ../PG3D-SDK
+git clone --branch game-revision-update https://github.com/4niss-1/PG3D-SDK.git ../PG3D-SDK
 ./scripts/check.sh
 ```
 
@@ -16,11 +16,14 @@ resolved against this project's root). Portable tests and the DLL build do not
 need the metadata checkout. The full check validates application contracts against
 its `dump/DiffableCs` and delegates reference verification to its generator.
 
-The metadata repository's `revision.json` must match this application's expected
-hashes in `scripts/sdk_tools/revision.json`. Update the separate repository using
-its import/generation scripts. Published declarations omit field initializer values;
-original raw dumps remain local and untracked. See the metadata repository's README
-for import commands.
+The refreshed `game-revision-update` branch is a newer metadata snapshot, not a
+runtime-binding port. This application's `scripts/sdk_tools/revision.json` remains
+pinned to the previous binding revision until individual contracts are deliberately
+reviewed and migrated. Do not change that pin merely to silence a revision mismatch:
+it protects the legacy bindings from being treated as current without evidence.
+The Cosmetics tab does not consume these game declarations. Published declarations
+omit field initializer values; original raw dumps remain local and untracked. See
+the metadata repository's README for import commands.
 
 ## Boundaries and ABI
 
@@ -41,12 +44,33 @@ for import commands.
 5. Run `bash scripts/check.sh`, including the generated-reference check. Test runtime behavior separately: compilation and pure tests cannot verify that a renamed game method still performs the intended action.
 6. Verify ordinary modes and Battle Royale, scene unload, reconnect/kick, config reload, feature disable, and hook teardown. Never use raw pointers remembered from a previous scene.
 
-## Revision 2026-12-12
+## Refreshed SDK metadata snapshot (2026-12-21; reference only)
 
-Current binary: `3810927108fa5ea4904be67753d527723e32916c2060eaa94896c1f0816d1dd4`.
-Current metadata: `75ec3914b63d42e7eadd304789e5e8985f53be06acd1caa2511afa82511ac729`.
-The matching SDK contains 23,707 declaration files. Earlier native addresses in
-this document describe their explicitly named historical revisions.
+The separate [PG3D-SDK `game-revision-update` branch](https://github.com/4niss-1/PG3D-SDK/tree/game-revision-update)
+contains a sanitized declaration snapshot generated from the installed game:
+
+- `GameAssembly.dll`: `61a5daa379aaed302c2678c805e4f9e4c24c19b040d16166e2fff59999d0c46b`
+- `global-metadata.dat`: `91a4353bd64d5d9df2501d13e7db8ccd41a39fee43b48bbfe163a2fe8d4ff3fe`
+- Unity `6000.3.14f1`; IL2CPP metadata version `39`.
+- Cpp2IL `2022.1.0-pre-release.21+58fc404ac503f4e512055cafc48c03088fc6e224`.
+- 23,768 sanitized declaration files and 563,309 generated declarations.
+- Generated `2026-12-21T18:08:02Z`; the published raw dump remains excluded.
+
+This metadata refresh is **not** a runtime-binding migration. A comparison of the
+57 existing Internal declaration contracts found 16 exact matches; the remaining
+41 require review before they can be considered compatible. The contracts cover
+legacy camera, player, weapon, projectile and gameplay systems. They remain pinned
+to their historical binary until separately validated. The local Cosmetics tab
+uses file/image processing and local registry access, so it does not require these
+IL2CPP bindings.
+
+## Previous binding revision (2026-12-12)
+
+Binding baseline binary: `3810927108fa5ea4904be67753d527723e32916c2060eaa94896c1f0816d1dd4`.
+Binding baseline metadata: `75ec3914b63d42e7eadd304789e5e8985f53be06acd1caa2511afa82511ac729`.
+The historical SDK contained 23,707 declaration files. Native addresses in
+this section describe their explicitly named historical revisions and must not be
+assumed valid for the refreshed metadata snapshot.
 
 Fields were matched within their declaring types using layout, staticness and
 type signatures. Renamed method contracts retain their exact current declarations
