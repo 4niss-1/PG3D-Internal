@@ -30,7 +30,13 @@ The repository stays public (unarchived) so you can still fork, star, or use it 
 - **ESP**: Players, teammates, pets, turrets, raid towers, campaign/raid mobs and pickups. Each category has independent colors, boxes, names, health bars where available, distances, tracers and range limits.
 - **Automation**: Auto Respawn and Auto Play with mode selection, named maps for classic modes, and Random Mode + Map for Tournament. Match results and reward dialogs are handled before searching for another match.
 - **Misc**: Configurable hit sounds with volume and preview, scope sensitivity reduction override, watermark, saved configurations and DLL unload.
-- **Cosmetics**: Native PNG skin library, local persistence, classic 3D character preview with drag rotation and wheel zoom, and merge-aware local registry application.
+- **Cosmetics**: Native PNG skin library, local registry import, per-skin processing controls (second-layer merging, eyeliner cleanup, limb source selection, arm-width correction and arm-top flipping), batch option application, skin ordering, PNG export, classic 3D preview, and merge-aware local registry application. No cloud or game-server APIs are used.
+
+## Cosmetics workflow
+
+The Cosmetics tab keeps its library and per-skin processing preferences in the active Wine/Proton prefix. It can import PNG files or read existing local skins from the game's registry, adjust and preview each skin, reorder entries, and export the processed PNG. Applying the collection first shows a merge summary and preserves existing local registry entries. Registry import is read-only; applying writes only the game's local skin/name registry values. No network or cloud-save functionality is included.
+
+The atlas-processing options are adapted from [mof-22/PG3D_skin_importer](https://github.com/mof-22/PG3D_skin_importer); see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Controls
 
