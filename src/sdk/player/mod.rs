@@ -131,7 +131,7 @@ impl PlayerSdk {
             synch_player_off: field(synch_cls, "playerMovec"),
             synch_transform_off: field(synch_cls, "上专七万丂丅丑七丙"),
             stream_writing_off: field(stream_cls, "丝世丈丁丕丞丅七七"),
-            bullet_mask_method: api.method_from_name(player_cls, "丘丆丑丘丂不不丅丟", 0),
+            bullet_mask_method: api.method_from_name(player_cls, "下丝丁丐丂下丛东万", 0),
             pending_rockets_off: api.field_offset(player_cls, "丞世丒丆上与东丘丞"),
             is_immortal_method: api.method_from_name(player_cls, "业不丏丞丟丑不万丁", 0),
             temp_invuln_off: api.field_offset(player_cls, "丟业丒丗下且丂丐不"),
