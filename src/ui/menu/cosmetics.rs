@@ -10,6 +10,10 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
         skins.pick_pngs();
     }
     ui.same_line();
+    if ui.button("Import existing local PG3D skins") {
+        skins.import_current_registry();
+    }
+    ui.same_line();
     if ui.button("Apply collection to PG3D") {
         skins.request_apply_confirmation();
     }
