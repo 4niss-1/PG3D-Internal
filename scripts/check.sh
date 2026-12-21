@@ -17,16 +17,16 @@ run_advisory_stage() {
     local log="$check_dir/stage-$index.log"
 
     stage_names+=("$name")
-    printf '\\n========== %s (advisory) ==========\\n' "$name"
+    printf '\n========== %s (advisory) ==========\n' "$name"
     if "$@" >"$log" 2>&1; then
         cat "$log"
         stage_status+=("PASS")
-        printf '[PASS] %s\\n' "$name"
+        printf '[PASS] %s\n' "$name"
     else
         local result=$?
         cat "$log"
         stage_status+=("WARN")
-        printf '[WARN] %s (exit %s; review required, not a build/test failure)\\n' "$name" "$result"
+        printf '[WARN] %s (exit %s; review required, not a build/test failure)\n' "$name" "$result"
     fi
 }
 
