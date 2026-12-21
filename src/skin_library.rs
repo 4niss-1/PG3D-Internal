@@ -1015,6 +1015,21 @@ struct MergedRegistryMaps {
     summary: ApplySummary,
 }
 
+fn registry_texture_matches(encoded: &str, incoming_png: &[u8]) -> bool {
+    let Ok(existing_bytes) = base64_decode(encoded) else {
+        return false;
+    };
+    let Ok(existing) = image::load_from_memory_with_format(&existing_bytes, ImageFormat::Png) else {
+        return false;
+    };
+    let Ok(incoming) = image::load_from_memory_with_format(incoming_png, ImageFormat::Png) else {
+        return false;
+    };
+    let existing = existing.into_rgba8();
+    let incoming = incoming.into_rgba8();
+    existing.dimensions() == incoming.dimensions() && existing.as_raw() == incoming.as_raw()
+}
+
 fn merge_registry_maps(existing: &RegistryMaps, entries: &[SkinEntry]) -> MergedRegistryMaps {
     let mut maps = existing.clone();
     let existing_count = existing.skins.len();
@@ -1025,7 +1040,9 @@ fn merge_registry_maps(existing: &RegistryMaps, entries: &[SkinEntry]) -> Merged
     for entry in entries {
         let encoded = base64_encode(&entry.processed_png);
 
-        if let Some((existing_id, _)) = maps.skins.iter().find(|(_, value)| value.as_str() == encoded.as_str()) {
+        if let Some((existing_id, _)) = maps.skins.iter().find(|(_, value)| {
+            registry_texture_matches(value, &entry.processed_png) || value.as_str() == encoded.as_str()
+        }) {
             // A matching ID means this is an entry previously applied by this library;
             // honor a deliberate local rename. Same image under a different ID is kept
             // as-is to avoid duplicating an already imported skin.
