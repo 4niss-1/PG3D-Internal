@@ -38,8 +38,8 @@
     "role": "bullet_mask",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/Player_move_c.cs",
-    "member": "丘丆丑丘丂不不丅丟",
-    "declaration": "internal static int 丘丆丑丘丂不不丅丟() { }"
+    "member": "下丝丁丐丂下丛东万",
+    "declaration": "internal static int 下丝丁丐丂下丛东万() { }"
   },
   {
     "role": "spawn_protection",
