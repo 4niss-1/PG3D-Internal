@@ -1,15 +1,16 @@
 use image::{DynamicImage, ImageFormat, RgbaImage, imageops::crop_imm};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::WIN32_ERROR;
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, WIN32_ERROR};
 use windows::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE,
-    RegCloseKey, RegCreateKeyExW, RegSetValueExW,
+    HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE,
+    REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegCreateKeyExW, RegOpenKeyExW, RegQueryValueExW,
+    RegSetValueExW,
 };
 use rfd::FileDialog;
 
@@ -19,6 +20,22 @@ const NAME_VALUE_NAME: &str = "User Name Skins_h1318731231";
 const DOTNET_UNIX_EPOCH_TICKS: u128 = 621_355_968_000_000_000;
 const TICKS_PER_DAY: u128 = 864_000_000_000;
 const MAX_PNG_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_REGISTRY_VALUE_BYTES: u32 = 64 * 1024 * 1024;
+const LEGACY_SKIN_VALUE_NAME: &str = "User Skins";
+const LEGACY_NAME_VALUE_NAME: &str = "User Name Skins";
+
+#[derive(Debug, Clone, Copy)]
+pub struct ApplySummary {
+    pub existing: usize,
+    pub added: usize,
+    pub duplicates: usize,
+}
+
+#[derive(Debug, Default, Clone)]
+struct RegistryMaps {
+    skins: BTreeMap<String, String>,
+    names: BTreeMap<String, String>,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct SkinManifest {
@@ -50,6 +67,7 @@ pub struct SkinLibrary {
     pub rename_buffer: String,
     status: String,
     apply_confirmation: bool,
+    apply_preview: Option<ApplySummary>,
 }
 
 impl Default for SkinLibrary {
@@ -69,6 +87,7 @@ impl SkinLibrary {
             rename_buffer: String::new(),
             status: "Ready. Import a 64x32 or 64x64 PNG skin.".to_owned(),
             apply_confirmation: false,
+            apply_preview: None,
         };
 
         if let Err(error) = fs::create_dir_all(&library.directory) {
@@ -140,6 +159,10 @@ impl SkinLibrary {
 
     pub fn apply_confirmation(&self) -> bool {
         self.apply_confirmation
+    }
+
+    pub fn apply_preview(&self) -> Option<ApplySummary> {
+        self.apply_preview
     }
 
     pub fn select(&mut self, index: usize) {
@@ -294,39 +317,67 @@ impl SkinLibrary {
     pub fn request_apply_confirmation(&mut self) {
         if self.entries.is_empty() {
             self.status = "Import at least one PNG before applying skins.".to_owned();
+            self.apply_confirmation = false;
+            self.apply_preview = None;
             return;
         }
-        self.apply_confirmation = true;
+
+        match read_registry_maps() {
+            Ok(existing) => {
+                let merged = merge_registry_maps(&existing, &self.entries);
+                self.apply_preview = Some(merged.summary);
+                self.apply_confirmation = true;
+                self.status = format!(
+                    "Preflight complete: found {} existing PG3D skin(s); {} new skin(s) will be added and {} duplicate(s) will be skipped.",
+                    merged.summary.existing,
+                    merged.summary.added,
+                    merged.summary.duplicates
+                );
+            }
+            Err(error) => {
+                self.apply_confirmation = false;
+                self.apply_preview = None;
+                self.status = format!(
+                    "Could not safely inspect existing PG3D skins; nothing was changed: {error}"
+                );
+            }
+        }
     }
 
     pub fn cancel_apply(&mut self) {
         self.apply_confirmation = false;
+        self.apply_preview = None;
     }
 
     pub fn apply_to_current_prefix(&mut self) {
         if self.entries.is_empty() {
             self.status = "There are no skins to apply.".to_owned();
             self.apply_confirmation = false;
+            self.apply_preview = None;
             return;
         }
 
-        let mut skin_map = BTreeMap::new();
-        let mut name_map = BTreeMap::new();
-        for entry in &self.entries {
-            skin_map.insert(entry.id.clone(), base64_encode(&entry.processed_png));
-            name_map.insert(entry.id.clone(), entry.name.clone());
-        }
-
+        // Re-read immediately before writing so skins added after the confirmation
+        // preview are preserved as well. If reading fails, fail closed and write nothing.
         let result = (|| {
-            let skin_bytes = json_registry_bytes(&skin_map)?;
-            let name_bytes = json_registry_bytes(&name_map)?;
-            write_registry_values(&skin_bytes, &name_bytes)
+            let existing = read_registry_maps()?;
+            let merged = merge_registry_maps(&existing, &self.entries);
+            let skin_bytes = json_registry_bytes(&merged.maps.skins)?;
+            let name_bytes = json_registry_bytes(&merged.maps.names)?;
+            write_registry_values(&skin_bytes, &name_bytes)?;
+            Ok::<ApplySummary, String>(merged.summary)
         })();
 
         self.apply_confirmation = false;
+        self.apply_preview = None;
         self.status = match result {
-            Ok(()) => "PG3D skin registry updated in this Wine/Proton prefix. Restart the game, then use its native skin editor to save the skin to your account.".to_owned(),
-            Err(error) => format!("Could not update the PG3D registry: {error}"),
+            Ok(summary) => format!(
+                "PG3D registry updated: preserved {} existing skin(s), added {} new skin(s), skipped {} duplicate(s). Restart the game to reload the collection.",
+                summary.existing,
+                summary.added,
+                summary.duplicates
+            ),
+            Err(error) => format!("Could not finish updating the PG3D registry: {error}. Existing skin data was read before the write was attempted."),
         };
     }
 
@@ -514,6 +565,221 @@ impl Drop for RegistryKey {
     }
 }
 
+struct MergedRegistryMaps {
+    maps: RegistryMaps,
+    summary: ApplySummary,
+}
+
+fn merge_registry_maps(existing: &RegistryMaps, entries: &[SkinEntry]) -> MergedRegistryMaps {
+    let mut maps = existing.clone();
+    let existing_count = existing.skins.len();
+    let mut used_ids: HashSet<String> = maps.skins.keys().cloned().collect();
+    let mut added = 0usize;
+    let mut duplicates = 0usize;
+
+    for entry in entries {
+        let encoded = base64_encode(&entry.processed_png);
+
+        if let Some((existing_id, _)) = maps.skins.iter().find(|(_, value)| value.as_str() == encoded.as_str()) {
+            // A matching ID means this is an entry previously applied by this library;
+            // honor a deliberate local rename. Same image under a different ID is kept
+            // as-is to avoid duplicating an already imported skin.
+            if existing_id == &entry.id {
+                maps.names.insert(existing_id.clone(), entry.name.clone());
+            }
+            duplicates += 1;
+            continue;
+        }
+
+        let id = if used_ids.contains(&entry.id) {
+            allocate_registry_id(&mut used_ids)
+        } else {
+            used_ids.insert(entry.id.clone());
+            entry.id.clone()
+        };
+
+        maps.skins.insert(id.clone(), encoded);
+        maps.names.insert(id, entry.name.clone());
+        added += 1;
+    }
+
+    MergedRegistryMaps {
+        maps,
+        summary: ApplySummary {
+            existing: existing_count,
+            added,
+            duplicates,
+        },
+    }
+}
+
+fn allocate_registry_id(used_ids: &mut HashSet<String>) -> String {
+    let mut candidate = dotnet_ticks().saturating_sub(TICKS_PER_DAY);
+    loop {
+        if candidate > 0 {
+            let id = candidate.to_string();
+            if used_ids.insert(id.clone()) {
+                return id;
+            }
+            candidate = candidate.saturating_sub(TICKS_PER_DAY);
+        } else {
+            // Extremely defensive fallback for a registry containing unusual IDs.
+            // Search upward from 1 rather than risk looping forever at zero.
+            let mut fallback = 1u128;
+            loop {
+                let id = fallback.to_string();
+                if used_ids.insert(id.clone()) {
+                    return id;
+                }
+                fallback = fallback.saturating_add(1);
+            }
+        }
+    }
+}
+
+fn read_registry_maps() -> Result<RegistryMaps, String> {
+    let path: Vec<u16> = REGISTRY_PATH.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut raw_key = HKEY::default();
+    let status = unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(path.as_ptr()),
+            None,
+            KEY_QUERY_VALUE,
+            &mut raw_key,
+        )
+    };
+
+    if status == ERROR_FILE_NOT_FOUND {
+        return Ok(RegistryMaps::default());
+    }
+    if status != WIN32_ERROR(0) {
+        return Err(format!("RegOpenKeyExW failed with Windows error {}", status.0));
+    }
+
+    let key = RegistryKey(raw_key);
+    let skins = read_registry_json_map(&key, SKIN_VALUE_NAME, LEGACY_SKIN_VALUE_NAME)?;
+    let names = read_registry_json_map(&key, NAME_VALUE_NAME, LEGACY_NAME_VALUE_NAME)?;
+
+    // Name values without matching skin values are harmless, but retaining them
+    // avoids discarding data that another importer may have written.
+    Ok(RegistryMaps { skins, names })
+}
+
+fn read_registry_json_map(
+    key: &RegistryKey,
+    primary_name: &str,
+    legacy_name: &str,
+) -> Result<BTreeMap<String, String>, String> {
+    let mut merged = BTreeMap::new();
+    // Some importers write both the hashed game value and its un-hashed legacy
+    // name. Read both and union them so a stale/partial alias cannot hide skins.
+    // The hashed value wins if the same ID occurs in both maps.
+    for name in [primary_name, legacy_name] {
+        if let Some((value_type, bytes)) = read_registry_value(key, name)? {
+            let parsed = decode_registry_json_map(value_type, &bytes)
+                .map_err(|error| format!("could not parse existing registry value {name}: {error}"))?;
+            for (id, skin) in parsed {
+                merged.entry(id).or_insert(skin);
+            }
+        }
+    }
+    Ok(merged)
+}
+fn read_registry_value(
+    key: &RegistryKey,
+    name: &str,
+) -> Result<Option<(REG_VALUE_TYPE, Vec<u8>)>, String> {
+    let value_name: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut value_type = REG_VALUE_TYPE(0);
+    let mut size = 0u32;
+    let status = unsafe {
+        RegQueryValueExW(
+            key.0,
+            PCWSTR(value_name.as_ptr()),
+            None,
+            Some(&mut value_type),
+            None,
+            Some(&mut size),
+        )
+    };
+
+    if status == ERROR_FILE_NOT_FOUND {
+        return Ok(None);
+    }
+    if status != WIN32_ERROR(0) && status != ERROR_MORE_DATA {
+        return Err(format!("RegQueryValueExW size query for {name} failed with Windows error {}", status.0));
+    }
+    if size > MAX_REGISTRY_VALUE_BYTES {
+        return Err(format!("existing registry value {name} is unexpectedly large ({size} bytes)"));
+    }
+
+    // Registry values can change between the size query and the data query.
+    // Retry a few times if another application updates the value concurrently.
+    for _ in 0..3 {
+        let mut bytes = vec![0u8; size as usize];
+        let mut actual_size = size;
+        let data_pointer = if bytes.is_empty() { None } else { Some(bytes.as_mut_ptr()) };
+        let status = unsafe {
+            RegQueryValueExW(
+                key.0,
+                PCWSTR(value_name.as_ptr()),
+                None,
+                Some(&mut value_type),
+                data_pointer,
+                Some(&mut actual_size),
+            )
+        };
+
+        if status == WIN32_ERROR(0) {
+            if actual_size as usize > bytes.len() {
+                return Err(format!("registry value {name} returned an invalid byte count"));
+            }
+            bytes.truncate(actual_size as usize);
+            return Ok(Some((value_type, bytes)));
+        }
+        if status != ERROR_MORE_DATA {
+            return Err(format!("RegQueryValueExW for {name} failed with Windows error {}", status.0));
+        }
+        if actual_size > MAX_REGISTRY_VALUE_BYTES {
+            return Err(format!("existing registry value {name} is unexpectedly large ({actual_size} bytes)"));
+        }
+        size = actual_size.max(size.saturating_mul(2));
+    }
+
+    Err(format!("registry value {name} kept changing while it was being read"))
+}
+
+fn decode_registry_json_map(
+    value_type: REG_VALUE_TYPE,
+    bytes: &[u8],
+) -> Result<BTreeMap<String, String>, String> {
+    let json = if value_type == REG_BINARY {
+        let end = bytes.iter().rposition(|byte| *byte != 0).map_or(0, |index| index + 1);
+        std::str::from_utf8(&bytes[..end])
+            .map_err(|error| format!("binary JSON is not valid UTF-8: {error}"))?
+            .to_owned()
+    } else if value_type == REG_SZ {
+        if bytes.len() % 2 != 0 {
+            return Err("REG_SZ value has an odd byte count".to_owned());
+        }
+        let mut units: Vec<u16> = bytes
+            .chunks_exact(2)
+            .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
+            .collect();
+        while units.last() == Some(&0) {
+            units.pop();
+        }
+        String::from_utf16(&units)
+            .map_err(|error| format!("REG_SZ value is not valid UTF-16: {error}"))?
+    } else {
+        return Err(format!("unsupported registry value type {}", value_type.0));
+    };
+
+    serde_json::from_str::<BTreeMap<String, String>>(&json)
+        .map_err(|error| format!("invalid skin JSON: {error}"))
+}
+
 fn write_registry_values(skins: &[u8], names: &[u8]) -> Result<(), String> {
     let path: Vec<u16> = REGISTRY_PATH.encode_utf16().chain(std::iter::once(0)).collect();
     let mut key = HKEY::default();
@@ -551,4 +817,76 @@ fn write_registry_values(skins: &[u8], names: &[u8]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+
+#[cfg(test)]
+mod merge_tests {
+    use super::*;
+
+    fn test_entry(id: &str, name: &str, bytes: &[u8]) -> SkinEntry {
+        SkinEntry {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            file_name: format!("skin-{id}.png"),
+            source_png: Vec::new(),
+            preview: RgbaImage::new(64, 32),
+            processed_png: bytes.to_vec(),
+        }
+    }
+
+    #[test]
+    fn merge_preserves_existing_skins_and_adds_new_entries() {
+        let existing_skin = base64_encode(b"existing-skin");
+        let existing = RegistryMaps {
+            skins: BTreeMap::from([("1001".to_owned(), existing_skin.clone())]),
+            names: BTreeMap::from([("1001".to_owned(), "Existing skin".to_owned())]),
+        };
+        let entries = [test_entry("2002", "New skin", b"new-skin")];
+
+        let merged = merge_registry_maps(&existing, &entries);
+
+        assert_eq!(merged.summary.existing, 1);
+        assert_eq!(merged.summary.added, 1);
+        assert_eq!(merged.summary.duplicates, 0);
+        assert_eq!(merged.maps.skins.get("1001"), Some(&existing_skin));
+        assert_eq!(merged.maps.names.get("1001").map(String::as_str), Some("Existing skin"));
+        assert_eq!(merged.maps.skins.len(), 2);
+    }
+
+    #[test]
+    fn merge_skips_a_texture_that_is_already_present_under_another_id() {
+        let existing_skin = base64_encode(b"same-skin");
+        let existing = RegistryMaps {
+            skins: BTreeMap::from([("1001".to_owned(), existing_skin.clone())]),
+            names: BTreeMap::from([("1001".to_owned(), "Keep this name".to_owned())]),
+        };
+        let entries = [test_entry("2002", "Duplicate name", b"same-skin")];
+
+        let merged = merge_registry_maps(&existing, &entries);
+
+        assert_eq!(merged.summary.added, 0);
+        assert_eq!(merged.summary.duplicates, 1);
+        assert_eq!(merged.maps.skins.len(), 1);
+        assert_eq!(merged.maps.skins.get("1001"), Some(&existing_skin));
+        assert_eq!(merged.maps.names.get("1001").map(String::as_str), Some("Keep this name"));
+    }
+
+    #[test]
+    fn merge_allocates_a_fresh_id_when_an_existing_id_has_different_data() {
+        let existing_skin = base64_encode(b"old-data");
+        let existing = RegistryMaps {
+            skins: BTreeMap::from([("2002".to_owned(), existing_skin.clone())]),
+            names: BTreeMap::from([("2002".to_owned(), "Existing entry".to_owned())]),
+        };
+        let entries = [test_entry("2002", "New entry", b"different-data")];
+
+        let merged = merge_registry_maps(&existing, &entries);
+
+        assert_eq!(merged.summary.existing, 1);
+        assert_eq!(merged.summary.added, 1);
+        assert_eq!(merged.maps.skins.len(), 2);
+        assert_eq!(merged.maps.skins.get("2002"), Some(&existing_skin));
+        assert!(merged.maps.skins.iter().any(|(id, value)| id != "2002" && value == &base64_encode(b"different-data")));
+    }
 }

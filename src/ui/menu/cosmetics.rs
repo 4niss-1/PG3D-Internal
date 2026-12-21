@@ -1,6 +1,6 @@
 use hudhook::imgui::{Image, TextureId, Ui};
 
-use crate::skin_library::SkinLibrary;
+use crate::skin_library::{ApplySummary, SkinLibrary};
 
 pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<TextureId>) {
     ui.text_wrapped("Import PNG skins into the local library, preview them, and apply them to this game's Wine/Proton prefix.");
@@ -66,7 +66,10 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
 
     if skins.apply_confirmation() {
         ui.separator();
-        ui.text_wrapped("Applying replaces the two local PG3D skin registry values in this Wine/Proton prefix. It does not upload to your account.");
+        if let Some(summary) = skins.apply_preview() {
+            render_apply_summary(ui, summary);
+        }
+        ui.text_wrapped("Existing PG3D skins will be preserved. New skins are merged into the current local collection; matching textures are not duplicated. No online services are contacted.");
         if ui.button("Confirm and apply") {
             skins.apply_to_current_prefix();
         }
@@ -79,4 +82,11 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
     ui.separator();
     ui.text_wrapped(skins.status());
     ui.text_wrapped("For official account saving, restart PG3D, open the imported skin in the native editor, and use its normal Save action. Verify synchronization in-game.");
+}
+
+
+fn render_apply_summary(ui: &Ui, summary: ApplySummary) {
+    ui.text(format!("Existing PG3D skins found: {}", summary.existing));
+    ui.text(format!("New skins to add: {}", summary.added));
+    ui.text(format!("Already present (will not be duplicated): {}", summary.duplicates));
 }
