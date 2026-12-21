@@ -15,10 +15,9 @@
   <img alt="opezdolsense preview" src="assets/preview.png" width="800">
 </div>
 
-## Discontinued
+## Project status
 
-This project is no longer maintained and will not receive updates for future game versions.
-The repository stays public (unarchived) so you can still fork, star, or use it as a reference alongside [the refreshed PG3D-SDK metadata branch](https://github.com/4niss-1/PG3D-SDK/tree/game-revision-update).
+This is a community-maintained continuation of [theremila/PG3D-Internal](https://github.com/theremila/PG3D-Internal), kept as a GitHub fork so its upstream relationship and history remain visible. Development is consolidated on `main`, which contains the cosmetics work and the current SDK/diagnostics migration. Compatibility with the game revision recorded in `scripts/sdk_tools/revision.json` still requires live testing; a successful build alone is not a compatibility claim.
 
 ## Features
 
@@ -73,11 +72,18 @@ Put the [`lancet`](https://github.com/theremila/Lancet) binary in the project ro
 python3 scripts/sdk_reference.py
 ```
 
-Tests are grouped under `tests/<subsystem>`. Generated SDK headers cover the full
-Cpp2IL dump in [the refreshed PG3D-SDK branch](https://github.com/4niss-1/PG3D-SDK/tree/game-revision-update).
-Clone the refreshed branch beside this project with `git clone --branch game-revision-update https://github.com/4niss-1/PG3D-SDK.git ../PG3D-SDK`, or set `PG3D_SDK_REPO` to its location.
-The full check requires a matching local dump; see [SDK setup](docs/porting.md#local-dump-setup).
-See [architecture](docs/architecture.md) for module and test ownership.
+Tests are grouped under `tests/<subsystem>`. The DLL build and portable tests do not
+require a separate SDK checkout. The full metadata audit and generated-reference check
+use the matching [PG3D-SDK `game-revision-update` snapshot](https://github.com/4niss-1/PG3D-SDK/tree/game-revision-update):
+
+```sh
+git clone --branch game-revision-update https://github.com/4niss-1/PG3D-SDK.git ../PG3D-SDK
+```
+
+Alternatively, set `PG3D_SDK_REPO` to that checkout. `./scripts/check.sh` reports the
+metadata stages as warnings when the checkout is unavailable; run them with the
+matching snapshot before declaring an SDK migration complete. See [SDK setup](docs/porting.md#local-dump-setup)
+and [architecture](docs/architecture.md) for details.
 
 ## License
 

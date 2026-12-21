@@ -16,14 +16,15 @@ resolved against this project's root). Portable tests and the DLL build do not
 need the metadata checkout. The full check validates application contracts against
 its `dump/DiffableCs` and delegates reference verification to its generator.
 
-The refreshed `game-revision-update` branch is a newer metadata snapshot, not a
-runtime-binding port. This application's `scripts/sdk_tools/revision.json` remains
-pinned to the previous binding revision until individual contracts are deliberately
-reviewed and migrated. Do not change that pin merely to silence a revision mismatch:
-it protects the legacy bindings from being treated as current without evidence.
-The Cosmetics tab does not consume these game declarations. Published declarations
-omit field initializer values; original raw dumps remain local and untracked. See
-the metadata repository's README for import commands.
+The application's `scripts/sdk_tools/revision.json` records the same game binary and
+metadata hashes as the `game-revision-update` snapshot. That establishes which dump
+was used for the current binding pass; it does not prove that every old resolver still
+has equivalent behavior. Migrate bindings deliberately, checking declaring type,
+staticness, return type, parameter types and native behavior. Keep uncertain bindings
+optional rather than substituting guessed offsets. The Cosmetics tab does not consume
+these game declarations. Published declarations omit field initializer values;
+original raw dumps remain local and untracked. See the metadata repository README for
+its import and provenance details.
 
 ## Boundaries and ABI
 
@@ -41,7 +42,7 @@ the metadata repository's README for import commands.
 2. Run `python3 scripts/sdk_reference.py`. Open `PG3D-SDK/references/index.h` to locate the assembly and header. Inspect declaring types, static/instance modifiers, return types and all parameter types for each changed binding. The generated declaration source line and dump location let you navigate both ends.
 3. For renamed symbols, use declaring-class shape, field types, call graph and distinctive constants to recover the behavior. Update the source resolver and repeat native analysis; an old RVA is evidence only and must never become a fallback address.
 4. Resolve fields by metadata name and exact type. A first match by field type can be ambiguous. Confirm the owning instance and its lifecycle in the live game.
-5. Run `bash scripts/check.sh`, including the generated-reference check. Test runtime behavior separately: compilation and pure tests cannot verify that a renamed game method still performs the intended action.
+5. Run `bash scripts/check.sh` with the matching SDK checkout so both metadata stages can run. Without that checkout, those stages are warnings rather than evidence of compatibility. Test runtime behavior separately: compilation and pure tests cannot verify that a renamed game method still performs the intended action.
 6. Verify ordinary modes and Battle Royale, scene unload, reconnect/kick, config reload, feature disable, and hook teardown. Never use raw pointers remembered from a previous scene.
 
 ## Refreshed SDK metadata snapshot (2026-12-21; reference only)
@@ -56,11 +57,11 @@ contains a sanitized declaration snapshot generated from the installed game:
 - 23,768 sanitized declaration files and 563,309 generated declarations.
 - Generated `2026-12-21T18:08:02Z`; the published raw dump remains excluded.
 
-This metadata refresh is **not** a runtime-binding migration. A comparison of the
-57 existing Internal declaration contracts found 16 exact matches; the remaining
-41 require review before they can be considered compatible. The contracts cover
-legacy camera, player, weapon, projectile and gameplay systems. They remain pinned
-to their historical binary until separately validated. The local Cosmetics tab
+This metadata refresh is a versioned reference baseline, not proof of runtime
+compatibility. `scripts/sdk_tools/contracts.json` records the declarations currently
+tracked by the application, including legacy entries that still need review. Each
+resolver must be checked against the matching declaration and its native/live-game
+behavior before the associated feature is called compatible. The local Cosmetics tab
 uses file/image processing and local registry access, so it does not require these
 IL2CPP bindings.
 
