@@ -76,18 +76,31 @@ run_stage "Windows release build" cargo xwin build --release --target x86_64-pc-
 
 printf '\n========== SUMMARY ==========\n'
 failures=0
+warnings=0
 for i in "${!stage_names[@]}"; do
     printf '%-34s %s\n' "${stage_names[$i]}" "${stage_status[$i]}"
     if [[ "${stage_status[$i]}" == "FAIL" ]]; then
         ((failures += 1))
+    elif [[ "${stage_status[$i]}" == "WARN" ]]; then
+        ((warnings += 1))
     fi
 done
 
 printf '\n'
-if ((failures == 0)); then
+if ((failures == 0 && warnings == 0)); then
     printf 'All %s validation stages passed.\n' "${#stage_names[@]}"
     exit 0
 fi
+if ((failures == 0)); then
+    printf '%s of %s validation stages passed; %s completed with warnings. See the stage output above.\n' \
+        "$((${#stage_names[@]} - warnings))" "${#stage_names[@]}" "$warnings"
+    exit 0
+fi
+if ((warnings == 0)); then
+    printf '%s of %s validation stages failed. See the stage output above.\n' "$failures" "${#stage_names[@]}"
+    exit 1
+fi
 
-printf '%s of %s validation stages failed. See the stage output above.\n' "$failures" "${#stage_names[@]}"
+printf '%s of %s validation stages failed; %s completed with warnings. See the stage output above.\n' \
+    "$failures" "${#stage_names[@]}" "$warnings"
 exit 1

@@ -52,17 +52,12 @@ struct SkinManifestEntry {
     options: SkinProcessingOptions,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ArmWidthMode {
+    #[default]
     Auto,
     Force3px,
     Force4px,
-}
-
-impl Default for ArmWidthMode {
-    fn default() -> Self {
-        Self::Auto
-    }
 }
 
 impl ArmWidthMode {
@@ -1405,12 +1400,14 @@ fn decode_registry_json_map(
             .map_err(|error| format!("binary JSON is not valid UTF-8: {error}"))?
             .to_owned()
     } else if value_type == REG_SZ {
-        if bytes.len() % 2 != 0 {
+        if !bytes.len().is_multiple_of(2) {
             return Err("REG_SZ value has an odd byte count".to_owned());
         }
         let mut units: Vec<u16> = bytes
-            .chunks_exact(2)
-            .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&chunk| u16::from_le_bytes(chunk))
             .collect();
         while units.last() == Some(&0) {
             units.pop();

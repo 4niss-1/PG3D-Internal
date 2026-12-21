@@ -551,7 +551,7 @@ pub fn render(texture: &RgbaImage, yaw: f32, pitch: f32, zoom: f32) -> RgbaImage
         .collect();
     let mut depth_buffer = vec![f32::INFINITY; (PREVIEW_WIDTH * PREVIEW_HEIGHT) as usize];
 
-    for triangle in indices.chunks_exact(3) {
+    for triangle in indices.as_chunks::<3>().0 {
         let Some(a) = projected[triangle[0] as usize] else {
             continue;
         };

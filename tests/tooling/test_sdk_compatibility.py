@@ -71,6 +71,19 @@ class CompatibilityTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn('declaring type is absent', errors[0])
 
+    def test_finding_summary_counts_categories(self):
+        summary = checker.format_finding_summary(
+            ['a.rs:1: managed symbol absent from current dump: foo',
+             'b.rs:2: managed symbol absent from current dump: bar'],
+            ['c.cs: role declaring type is absent from current dump',
+             'd.cs: role declaring type/signature differs from its verified contract'],
+            ['PG3D-SDK revision does not match'],
+        )
+        self.assertEqual(
+            summary,
+            'Summary: 5 findings (2 absent symbols, 1 contract diff, 1 absent declaring type, 1 revision mismatch)',
+        )
+
 
 if __name__ == '__main__':
     unittest.main()
