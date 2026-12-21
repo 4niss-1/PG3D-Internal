@@ -1,6 +1,6 @@
 use hudhook::imgui::{Image, MouseButton, TextureId, Ui};
 
-use crate::skin_library::{ApplySummary, SkinLibrary};
+use crate::skin_library::{ApplySummary, ArmWidthMode, SkinLibrary, SkinProcessingOptions};
 
 pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<TextureId>) {
     ui.text_wrapped("Import PNG skins into the local library, preview them, and apply them to this game's Wine/Proton prefix.");
@@ -75,6 +75,54 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
         ui.same_line();
         if ui.button("Remove selected") {
             skins.remove_selected();
+        }
+        ui.same_line();
+        if ui.button("Export PNG") {
+            skins.export_selected_png();
+        }
+
+        ui.same_line();
+        if ui.button("Move up") {
+            skins.move_selected(-1);
+        }
+        ui.same_line();
+        if ui.button("Move down") {
+            skins.move_selected(1);
+        }
+
+        ui.separator();
+        ui.text("Processing options (per skin)");
+        let mut options = skins.selected_options().unwrap_or_default();
+        let mut changed = false;
+        changed |= ui.checkbox("Automatic processing", &mut options.automatic);
+        ui.indent();
+        changed |= ui.checkbox("Flip arm top face", &mut options.flip_arm_top);
+        changed |= ui.checkbox("Remove eyeliner-overlap pixels", &mut options.remove_eyeline);
+        changed |= ui.checkbox("Merge head second layer", &mut options.merge_head);
+        changed |= ui.checkbox("Merge body second layer", &mut options.merge_body);
+        changed |= ui.checkbox("Merge arm second layer", &mut options.merge_arms);
+        changed |= ui.checkbox("Merge leg second layer", &mut options.merge_legs);
+        changed |= ui.checkbox("Use left arm texture as source", &mut options.arm_source_left);
+        changed |= ui.checkbox("Use left leg texture as source", &mut options.leg_source_left);
+        ui.unindent();
+
+        let width_label = options.arm_width_mode.label();
+        if let Some(_combo) = ui.begin_combo("Arm width correction", width_label) {
+            for mode in [ArmWidthMode::Auto, ArmWidthMode::Force3px, ArmWidthMode::Force4px] {
+                if ui.selectable_config(mode.label())
+                    .selected(options.arm_width_mode == mode)
+                    .build()
+                {
+                    options.arm_width_mode = mode;
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            skins.set_selected_options(options);
+        }
+        if ui.button("Apply these options to all skins") {
+            skins.apply_selected_options_to_all();
         }
     }
 
