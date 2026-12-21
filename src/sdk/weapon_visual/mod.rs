@@ -58,17 +58,29 @@ impl WeaponVisualSdk {
         let particle_render_mode =
             particle_renderer_cls.and_then(|cls| api.method_from_name(cls, "get_renderMode", 0));
         let effect_classes = [
-            (particle_renderer_cls, true),
-            (class("TrailRenderer"), false),
-            (class("LineRenderer"), false),
+            (
+                particle_renderer_cls,
+                true,
+                "UnityEngine.ParticleSystemBakeMeshOptions",
+            ),
+            (class("TrailRenderer"), false, "System.Boolean"),
+            (class("LineRenderer"), false, "System.Boolean"),
         ];
         let effect_bakers = effect_classes
             .into_iter()
-            .filter_map(|(cls, is_particle)| {
+            .filter_map(|(cls, is_particle, third_parameter)| {
                 let cls = cls?;
                 Some((
                     api.reflection_type(cls)? as usize,
-                    api.method_from_name(cls, "BakeMesh", 3)?,
+                    api.method_with_signature(
+                        cls,
+                        "BakeMesh",
+                        &[
+                            "UnityEngine.Mesh",
+                            "UnityEngine.Camera",
+                            third_parameter,
+                        ],
+                    )?,
                     is_particle,
                 ))
             })
@@ -98,6 +110,29 @@ impl WeaponVisualSdk {
             draw_mesh: method("Graphics", "DrawMesh", 12)?,
             destroy: method("Object", "Destroy", 1)?,
         })
+    }
+
+    pub(crate) fn record_bindings(&self) {
+        let particle_baker = self
+            .effect_bakers
+            .iter()
+            .any(|(_, _, is_particle)| *is_particle);
+        let trail_line_bakers = self
+            .effect_bakers
+            .iter()
+            .filter(|(_, _, is_particle)| !*is_particle)
+            .count();
+        crate::core::diagnostics::record_event(|| {
+            format!(
+                "[sdk.weapon_visual] mesh_core=true skinned_renderer=true mesh_filter=true draw_mesh=true property_block=true effect_bakers={} particle_baker={} trail_line_bakers={} particle_system_type={} particle_count={} particle_render_mode={}",
+                self.effect_bakers.len(),
+                particle_baker,
+                trail_line_bakers,
+                self.particle_system_type.is_some(),
+                self.particle_count.is_some(),
+                self.particle_render_mode.is_some(),
+            )
+        });
     }
 
     pub fn socket_mapping(&self, api: &Il2CppApi, fps: Object, world: Object) -> Option<Mat4> {
