@@ -29,7 +29,7 @@ impl RenderLoop {
         }
         let Some((pixels, width, height, revision)) = self.skins.preview_snapshot() else {
             return;
-        }
+        };
 
         let result = match self.preview_texture {
             Some(texture) => render_context

@@ -9,6 +9,7 @@ const FOCAL_LENGTH: f32 = 258.0;
 struct Vec3 {
     x: f32,
     y: f32,
+    z: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -40,7 +41,6 @@ struct Vertex {
 struct ProjectedVertex {
     x: f32,
     y: f32,
-    z: f32,
     inv_z: f32,
     u_over_z: f32,
     v_over_z: f32,
