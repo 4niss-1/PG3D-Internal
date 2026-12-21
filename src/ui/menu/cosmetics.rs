@@ -147,7 +147,7 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
 
     ui.separator();
     ui.text_wrapped(skins.status());
-    ui.text_wrapped("For official account saving, restart PG3D, open the imported skin in the native editor, and use its normal Save action. Verify synchronization in-game.");
+    ui.text_disabled("Local-only workflow: this tab does not contact game servers or cloud-save services.");
 }
 
 
