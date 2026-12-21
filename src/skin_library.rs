@@ -48,6 +48,72 @@ struct SkinManifestEntry {
     id: String,
     name: String,
     file_name: String,
+    #[serde(default)]
+    options: SkinProcessingOptions,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ArmWidthMode {
+    Auto,
+    Force3px,
+    Force4px,
+}
+
+impl Default for ArmWidthMode {
+    fn default() -> Self {
+        Self::Auto
+    }
+}
+
+impl ArmWidthMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Auto => "Automatic detection",
+            Self::Force3px => "Force 3px conversion",
+            Self::Force4px => "Keep 4px width",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SkinProcessingOptions {
+    pub automatic: bool,
+    pub flip_arm_top: bool,
+    pub remove_eyeline: bool,
+    pub merge_head: bool,
+    pub merge_body: bool,
+    pub merge_arms: bool,
+    pub merge_legs: bool,
+    pub arm_source_left: bool,
+    pub leg_source_left: bool,
+    pub arm_width_mode: ArmWidthMode,
+}
+
+impl Default for SkinProcessingOptions {
+    fn default() -> Self {
+        Self {
+            automatic: true,
+            flip_arm_top: true,
+            remove_eyeline: true,
+            merge_head: true,
+            merge_body: true,
+            merge_arms: true,
+            merge_legs: true,
+            arm_source_left: false,
+            leg_source_left: false,
+            arm_width_mode: ArmWidthMode::Auto,
+        }
+    }
+}
+
+impl SkinProcessingOptions {
+    fn preserve_source() -> Self {
+        Self {
+            automatic: false,
+            ..Self::default()
+        }
+    }
 }
 
 pub struct SkinEntry {
@@ -57,6 +123,7 @@ pub struct SkinEntry {
     source_png: Vec<u8>,
     preview: RgbaImage,
     processed_png: Vec<u8>,
+    options: SkinProcessingOptions,
 }
 
 pub struct SkinLibrary {
@@ -126,7 +193,7 @@ impl SkinLibrary {
                 Ok(bytes) => bytes,
                 Err(_) => continue,
             };
-            match prepare_skin(&source_png) {
+            match prepare_skin(&source_png, &record.options) {
                 Ok((preview, processed_png)) => library.entries.push(SkinEntry {
                     id: record.id,
                     name: record.name,
@@ -134,6 +201,7 @@ impl SkinLibrary {
                     source_png,
                     preview,
                     processed_png,
+                    options: record.options,
                 }),
                 Err(_) => continue,
             }
@@ -153,6 +221,110 @@ impl SkinLibrary {
 
     pub fn selected_index(&self) -> Option<usize> {
         self.selected
+    }
+
+    pub fn selected_options(&self) -> Option<SkinProcessingOptions> {
+        self.selected
+            .and_then(|index| self.entries.get(index))
+            .map(|entry| entry.options)
+    }
+
+    pub fn set_selected_options(&mut self, options: SkinProcessingOptions) {
+        let Some(index) = self.selected else {
+            return;
+        };
+        let Some(source_png) = self.entries.get(index).map(|entry| entry.source_png.clone()) else {
+            return;
+        };
+        if self.entries[index].options == options {
+            return;
+        }
+
+        match prepare_skin(&source_png, &options) {
+            Ok((preview, processed_png)) => {
+                let entry = &mut self.entries[index];
+                entry.options = options;
+                entry.preview = preview;
+                entry.processed_png = processed_png;
+                self.preview_revision = self.preview_revision.wrapping_add(1);
+                self.status = "Processing options updated for this skin.".to_owned();
+                if let Err(error) = self.save_manifest() {
+                    self.status = format!("Options updated, but library metadata could not be saved: {error}");
+                }
+            }
+            Err(error) => self.status = format!("Could not reprocess this skin: {error}"),
+        }
+    }
+
+    pub fn apply_selected_options_to_all(&mut self) {
+        let Some(options) = self.selected_options() else {
+            self.status = "Select a skin before applying options to the library.".to_owned();
+            return;
+        };
+
+        let mut failures = 0usize;
+        for entry in &mut self.entries {
+            match prepare_skin(&entry.source_png, &options) {
+                Ok((preview, processed_png)) => {
+                    entry.options = options;
+                    entry.preview = preview;
+                    entry.processed_png = processed_png;
+                }
+                Err(_) => failures += 1,
+            }
+        }
+        self.preview_revision = self.preview_revision.wrapping_add(1);
+        self.status = if failures == 0 {
+            "Current processing options were applied to every skin.".to_owned()
+        } else {
+            format!("Options applied, but {failures} skin(s) could not be reprocessed.")
+        };
+        if let Err(error) = self.save_manifest() {
+            self.status = format!("Options applied, but library metadata could not be saved: {error}");
+        }
+    }
+
+    pub fn move_selected(&mut self, direction: isize) {
+        let Some(index) = self.selected else {
+            return;
+        };
+        let Some(target) = index.checked_add_signed(direction) else {
+            return;
+        };
+        if target >= self.entries.len() || target == index {
+            return;
+        }
+        self.entries.swap(index, target);
+        self.selected = Some(target);
+        self.rename_buffer = self.entries[target].name.clone();
+        self.preview_revision = self.preview_revision.wrapping_add(1);
+        if let Err(error) = self.save_manifest() {
+            self.status = format!("Order changed, but library metadata could not be saved: {error}");
+        } else {
+            self.status = "Skin order updated in the local library.".to_owned();
+        }
+    }
+
+    pub fn export_selected_png(&mut self) {
+        let Some(index) = self.selected else {
+            return;
+        };
+        let Some(entry) = self.entries.get(index) else {
+            return;
+        };
+        let default_name = format!("{}.png", safe_export_name(&entry.name));
+        let bytes = entry.processed_png.clone();
+        let Some(path) = FileDialog::new()
+            .add_filter("PNG image", &["png"])
+            .set_file_name(&default_name)
+            .save_file()
+        else {
+            return;
+        };
+        self.status = match fs::write(path, bytes) {
+            Ok(()) => "Processed skin PNG exported.".to_owned(),
+            Err(error) => format!("Could not export skin PNG: {error}"),
+        };
     }
 
     pub fn selected_name(&self) -> Option<&str> {
@@ -283,7 +455,8 @@ impl SkinLibrary {
         if self.entries.iter().any(|entry| entry.source_png.as_slice() == source_png) {
             return Err("this image is already in the library".to_owned());
         }
-        let (preview, processed_png) = prepare_skin(&source_png)?;
+        let options = SkinProcessingOptions::default();
+        let (preview, processed_png) = prepare_skin(&source_png, &options)?;
         let id = self.allocate_id();
         let file_name = format!("skin-{id}.png");
         fs::write(self.directory.join(&file_name), &source_png).map_err(|error| error.to_string())?;
@@ -297,6 +470,7 @@ impl SkinLibrary {
             source_png,
             preview,
             processed_png,
+            options,
         });
         Ok(())
     }
@@ -431,6 +605,7 @@ impl SkinLibrary {
                 id: entry.id.clone(),
                 name: entry.name.clone(),
                 file_name: entry.file_name.clone(),
+                options: entry.options,
             }).collect(),
         };
         let bytes = serde_json::to_vec_pretty(&manifest).map_err(|error| error.to_string())?;
@@ -453,7 +628,10 @@ fn is_safe_file_name(value: &str) -> bool {
         && !value.contains("..")
 }
 
-fn prepare_skin(source_png: &[u8]) -> Result<(RgbaImage, Vec<u8>), String> {
+fn prepare_skin(
+    source_png: &[u8],
+    options: &SkinProcessingOptions,
+) -> Result<(RgbaImage, Vec<u8>), String> {
     let decoded = image::load_from_memory_with_format(source_png, ImageFormat::Png)
         .map_err(|error| format!("PNG decode failed: {error}"))?
         .into_rgba8();
@@ -462,7 +640,7 @@ fn prepare_skin(source_png: &[u8]) -> Result<(RgbaImage, Vec<u8>), String> {
         return Err(format!("expected a 64x32 or 64x64 skin, received {width}x{height}"));
     }
 
-    let processed = process_skin(decoded);
+    let processed = process_skin(decoded, options);
     let preview = crop_imm(&processed, 0, 0, 64, 32).to_image();
 
     let mut cursor = Cursor::new(Vec::new());
@@ -472,30 +650,67 @@ fn prepare_skin(source_png: &[u8]) -> Result<(RgbaImage, Vec<u8>), String> {
     Ok((preview, cursor.into_inner()))
 }
 
-// Port of the upstream importer's default processing path. Source rectangles
-// are snapshotted before writing so overlapping pixel transfers are deterministic.
-fn process_skin(mut image: RgbaImage) -> RgbaImage {
-    clear_pixel(&mut image, 40, 13);
-    clear_pixel(&mut image, 41, 12);
-    clear_pixel(&mut image, 46, 12);
-    clear_pixel(&mut image, 47, 13);
+// Processing controls mirror the useful per-skin options from the upstream
+// importer while keeping all work local to this process and the Wine/Proton prefix.
+fn process_skin(mut image: RgbaImage, options: &SkinProcessingOptions) -> RgbaImage {
+    if !options.automatic {
+        return image;
+    }
 
-    // Merge the second layer into the base layer.
-    paste_opaque(&mut image, [32, 0], [0, 0], [32, 16]);
-    paste_opaque(&mut image, [16, 32], [16, 16], [24, 16]);
-    paste_opaque(&mut image, [40, 32], [40, 16], [14, 16]);
-    paste_opaque(&mut image, [0, 32], [0, 16], [16, 16]);
+    if options.remove_eyeline {
+        clear_pixel(&mut image, 40, 13);
+        clear_pixel(&mut image, 41, 12);
+        clear_pixel(&mut image, 46, 12);
+        clear_pixel(&mut image, 47, 13);
+    }
 
-    // Convert a classic 3px arm to the 4px width expected by the game.
-    if !limb_slot_is_4px(&image, [40, 16]) {
+    // A classic 64x32 atlas has no left-side data; only use the alternate limbs
+    // when the imported image actually contains the 64x64 second layer.
+    if image.height() >= 64 {
+        if options.arm_source_left {
+            select_arm_source(&mut image);
+        }
+        if options.leg_source_left {
+            select_leg_source(&mut image);
+        }
+
+        if options.merge_head {
+            paste_opaque(&mut image, [32, 0], [0, 0], [32, 16]);
+        }
+        if options.merge_body {
+            paste_opaque(&mut image, [16, 32], [16, 16], [24, 16]);
+        }
+        if options.merge_arms {
+            if options.arm_source_left {
+                paste_mirrored_limb_block(&mut image, [48, 48], [40, 16]);
+            } else {
+                paste_opaque(&mut image, [40, 32], [40, 16], [14, 16]);
+            }
+        }
+        if options.merge_legs {
+            if options.leg_source_left {
+                paste_mirrored_limb_block(&mut image, [0, 48], [0, 16]);
+            } else {
+                paste_opaque(&mut image, [0, 32], [0, 16], [16, 16]);
+            }
+        }
+    }
+
+    let convert_arm = match options.arm_width_mode {
+        ArmWidthMode::Auto => !limb_slot_is_4px(&image, [40, 16]),
+        ArmWidthMode::Force3px => true,
+        ArmWidthMode::Force4px => false,
+    };
+    if convert_arm {
         paste_opaque(&mut image, [45, 20], [46, 20], [9, 12]);
         paste_opaque(&mut image, [53, 20], [54, 20], [6, 16]);
         paste_opaque(&mut image, [45, 16], [46, 16], [5, 4]);
         paste_opaque(&mut image, [49, 16], [50, 16], [2, 4]);
     }
 
-    // The game displays the arm top face mirrored; keep the correction in the texture.
-    paste_opaque_flip_x(&mut image, [44, 16], [44, 16], [4, 4]);
+    if options.flip_arm_top {
+        paste_opaque_flip_x(&mut image, [44, 16], [44, 16], [4, 4]);
+    }
     image
 }
 
@@ -515,6 +730,73 @@ fn limb_slot_is_4px(image: &RgbaImage, origin: [u32; 2]) -> bool {
         }
     }
     opaque as f32 / 12.0 >= 0.8
+}
+
+fn clear_rect(image: &mut RgbaImage, origin: [u32; 2], size: [u32; 2]) {
+    for y in origin[1]..origin[1] + size[1] {
+        for x in origin[0]..origin[0] + size[0] {
+            if x < image.width() && y < image.height() {
+                image.get_pixel_mut(x, y).0[3] = 0;
+            }
+        }
+    }
+}
+
+fn paste_mirrored_limb_block(image: &mut RgbaImage, source: [u32; 2], destination: [u32; 2]) {
+    let face_width = if limb_slot_is_4px(image, source) { 4 } else { 3 };
+    let depth = 4;
+    let side_height = 12;
+    let [sx, sy] = source;
+    let [dx, dy] = destination;
+
+    // Top and bottom: preserve their atlas positions and flip each face.
+    paste_opaque_flip_x(image, [sx + depth, sy], [dx + depth, dy], [face_width, depth]);
+    paste_opaque_flip_x(
+        image,
+        [sx + depth + face_width, sy],
+        [dx + depth + face_width, dy],
+        [face_width, depth],
+    );
+    // Side faces swap places when the limb is mirrored.
+    paste_opaque_flip_x(
+        image,
+        [sx + depth + face_width, sy + depth],
+        [dx, dy + depth],
+        [depth, side_height],
+    );
+    paste_opaque_flip_x(
+        image,
+        [sx, sy + depth],
+        [dx + depth + face_width, dy + depth],
+        [depth, side_height],
+    );
+    // Front and back remain in place but are flipped internally.
+    paste_opaque_flip_x(
+        image,
+        [sx + depth, sy + depth],
+        [dx + depth, dy + depth],
+        [face_width, side_height],
+    );
+    paste_opaque_flip_x(
+        image,
+        [sx + depth + face_width + depth, sy + depth],
+        [dx + depth + face_width + depth, dy + depth],
+        [face_width, side_height],
+    );
+}
+
+fn select_arm_source(image: &mut RgbaImage) {
+    let source = [32, 48];
+    let face_width = if limb_slot_is_4px(image, source) { 4 } else { 3 };
+    clear_rect(image, [40, 16], [16, 16]);
+    paste_mirrored_limb_block(image, source, [40, 16]);
+    let _ = face_width;
+}
+
+fn select_leg_source(image: &mut RgbaImage) {
+    let source = [16, 48];
+    clear_rect(image, [0, 16], [16, 16]);
+    paste_mirrored_limb_block(image, source, [0, 16]);
 }
 
 fn snapshot_rect(image: &RgbaImage, source: [u32; 2], size: [u32; 2]) -> Vec<[u8; 4]> {
@@ -875,6 +1157,7 @@ mod merge_tests {
             source_png: Vec::new(),
             preview: RgbaImage::new(64, 32),
             processed_png: bytes.to_vec(),
+            options: SkinProcessingOptions::default(),
         }
     }
 
