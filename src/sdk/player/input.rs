@@ -69,15 +69,15 @@ impl PlayerSdk {
         }
     }
 
-    pub fn set_view_rotation(&self, api: &Il2CppApi, control: Object, current: Quat, target: Quat) {
+    pub fn set_view_rotation(&self, api: &Il2CppApi, control: Object, current: Quat, target: Quat) -> (bool, bool) {
         let (Some(offset), Some(rotate), Some(pitch)) =
             (self.camera_off, self.rotate_view, self.pitch_view)
         else {
-            return;
+            return (false, false);
         };
         let camera = unsafe { memory::read::<usize>(control as usize + offset) } as Object;
         if camera.is_null() {
-            return;
+            return (false, false);
         }
         let (mut pitch_delta, mut yaw_delta) = current.angle_delta_to(target);
         let mut save_delta = false;
@@ -89,7 +89,7 @@ impl PlayerSdk {
             (&mut weapon_sway as *mut bool).cast(),
         ];
         if !unsafe { api.invoke_checked(rotate, control, &mut args) } {
-            return;
+            return (false, false);
         }
         let mut delta = Vec2 {
             x: 0.0,
@@ -106,6 +106,7 @@ impl PlayerSdk {
             (&mut unused_a as *mut bool).cast(),
             (&mut unused_b as *mut bool).cast(),
         ];
-        unsafe { api.invoke_checked(pitch, camera, &mut args) };
+        let pitch_ok = unsafe { api.invoke_checked(pitch, camera, &mut args) };
+        (true, pitch_ok)
     }
 }
