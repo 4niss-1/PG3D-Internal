@@ -755,7 +755,7 @@ fn process_skin(mut image: RgbaImage, options: &SkinProcessingOptions) -> RgbaIm
         }
         if options.merge_arms {
             if options.arm_source_left {
-                let face_width = detected_arm_face_width(&image, [48, 48]);
+                let face_width = detected_arm_face_width(&image, [32, 48]);
                 paste_mirrored_limb_block(&mut image, [48, 48], [40, 16], face_width);
             } else {
                 paste_opaque(&mut image, [40, 32], [40, 16], [14, 16]);
