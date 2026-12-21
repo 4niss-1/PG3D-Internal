@@ -3,15 +3,15 @@
     "role": "view_yaw",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/FirstPersonControlSharp.cs",
-    "member": "七丘丅上丙丑七丒丌",
-    "declaration": "private void 七丘丅上丙丑七丒丌(float 丄丕且丐丅且丂丌丘, float 丂东丏丄丄与与丑丂, bool 丘且下丈丆下世丐一 = true, bool 丈丁丑不丝与丘丝丘 = true) { }"
+    "member": "丅专不上七且丐丁丞",
+    "declaration": "private void 丅专不上七且丐丁丞(float 下丟丈丈丟丁丑丐丒, float 丌丄一上万丛七三丝, bool 丄丞丅丄丆丂丅丛丆 = true, bool 丙七丞丟丂丂丗不丈 = true) { }"
   },
   {
     "role": "view_pitch",
     "source": "src/sdk/player/mod.rs",
     "dump": "Assembly-CSharp/FirstPersonCamera.cs",
-    "member": "丒上丝下且三丑下丝",
-    "declaration": "internal virtual void 丒上丝下且三丑下丝(Vector2 一丏上丌丈丈丘万丁, float 三业且且万丗丁下丁, bool 丑丁丞丄丙丄丞丒东, bool 七丒不专丗丞丆且专 = false, bool 下丆七丅且业丏上丗 = false) { }"
+    "member": "丒世专丏业七丗与丏",
+    "declaration": "internal virtual void 丒世专丏业七丗与丏(Vector2 世丙丅丙业丛七丆上, float 丛丌丈三丈东专专丞, bool 丈丕丂一丘且万丛丐, bool 丟专丈专丌三丒下丛 = false, bool 丌业世丁下丙下且万 = false) { }"
   },
   {
     "role": "animation_fps",
