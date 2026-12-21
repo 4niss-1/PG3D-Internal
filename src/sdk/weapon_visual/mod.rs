@@ -75,11 +75,7 @@ impl WeaponVisualSdk {
                     api.method_with_signature(
                         cls,
                         "BakeMesh",
-                        &[
-                            "UnityEngine.Mesh",
-                            "UnityEngine.Camera",
-                            third_parameter,
-                        ],
+                        &["UnityEngine.Mesh", "UnityEngine.Camera", third_parameter],
                     )?,
                     is_particle,
                 ))
