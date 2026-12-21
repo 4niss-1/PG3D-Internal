@@ -327,10 +327,6 @@ impl SkinLibrary {
         };
     }
 
-    pub fn selected_name(&self) -> Option<&str> {
-        self.selected.and_then(|index| self.entries.get(index)).map(|entry| entry.name.as_str())
-    }
-
     pub fn status(&self) -> &str {
         &self.status
     }
