@@ -1,0 +1,82 @@
+use hudhook::imgui::{Image, TextureId, Ui};
+
+use crate::skin_library::SkinLibrary;
+
+pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<TextureId>) {
+    ui.text_wrapped("Import PNG skins into the local library, preview them, and apply them to this game's Wine/Proton prefix.");
+    ui.spacing();
+
+    if ui.button("Import PNG images") {
+        skins.pick_pngs();
+    }
+    ui.same_line();
+    if ui.button("Apply collection to PG3D") {
+        skins.request_apply_confirmation();
+    }
+
+    ui.separator();
+    ui.text(format!("Local library: {} skin(s)", skins.entries().len()));
+
+    let selected = skins.selected_index();
+    ui.child_window("skin-library-list")
+        .size([185.0, 170.0])
+        .border(true)
+        .build(|| {
+            if skins.entries().is_empty() {
+                ui.text_wrapped("No skins yet. Import a 64x32 or 64x64 PNG.");
+            } else {
+                for index in 0..skins.entries().len() {
+                    let name = skins.entries()[index].name.clone();
+                    if ui
+                        .selectable_config(&name)
+                        .selected(selected == Some(index))
+                        .build()
+                    {
+                        skins.select(index);
+                    }
+                }
+            }
+        });
+
+    ui.same_line();
+    ui.child_window("skin-preview")
+        .size([210.0, 170.0])
+        .border(true)
+        .build(|| {
+            ui.text("Texture preview");
+            ui.separator();
+            if let Some(texture) = preview_texture.filter(|_| skins.selected_index().is_some()) {
+                Image::new(texture, [192.0, 96.0]).build(ui);
+            } else {
+                ui.text_wrapped("Select an imported skin to preview its processed texture.");
+            }
+        });
+
+    if skins.selected_index().is_some() {
+        ui.spacing();
+        ui.input_text("Skin name", &mut skins.rename_buffer).build();
+        if ui.button("Rename selected") {
+            skins.rename_selected();
+        }
+        ui.same_line();
+        if ui.button("Remove selected") {
+            skins.remove_selected();
+        }
+    }
+
+    if skins.apply_confirmation() {
+        ui.separator();
+        ui.text_wrapped("Applying replaces the two local PG3D skin registry values in this Wine/Proton prefix. It does not upload to your account.");
+        if ui.button("Confirm and apply") {
+            skins.apply_to_current_prefix();
+        }
+        ui.same_line();
+        if ui.button("Cancel") {
+            skins.cancel_apply();
+        }
+    }
+
+    ui.separator();
+    ui.text_wrapped(skins.status());
+    ui.text_wrapped("For official account saving, restart PG3D, open the imported skin in the native editor, and use its normal Save action. Verify synchronization in-game.");
+}

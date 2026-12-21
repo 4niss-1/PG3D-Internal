@@ -5,6 +5,7 @@ mod game;
 mod hook;
 mod il2cpp;
 mod memory;
+mod skin_library;
 mod sdk;
 mod ui;
 mod unity;

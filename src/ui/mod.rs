@@ -2,9 +2,10 @@ pub mod menu;
 pub mod render;
 pub mod watermark;
 
-use hudhook::imgui::{Context, StyleColor, Ui};
+use hudhook::imgui::{Context, StyleColor, TextureId, Ui};
 
 use crate::config;
+use crate::skin_library::SkinLibrary;
 
 pub fn setup_style(ctx: &mut Context) {
     let style = ctx.style_mut();
@@ -28,12 +29,12 @@ pub fn setup_style(ctx: &mut Context) {
     style[StyleColor::ButtonHovered] = [0.26, 0.31, 0.40, 1.0];
 }
 
-pub fn render(ui: &Ui, on_unload: fn()) {
+pub fn render(ui: &Ui, on_unload: fn(), skins: &mut SkinLibrary, preview_texture: Option<TextureId>) {
     let mut cfg = config::global().write();
     if cfg.misc.watermark {
         watermark::render(ui);
     }
-    let unload_requested = cfg.menu_open && menu::render(ui, &mut cfg);
+    let unload_requested = cfg.menu_open && menu::render(ui, &mut cfg, skins, preview_texture);
     drop(cfg);
     if unload_requested {
         on_unload();
