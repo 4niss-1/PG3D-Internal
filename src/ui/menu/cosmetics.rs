@@ -3,7 +3,7 @@ use hudhook::imgui::{Image, MouseButton, TextureId, Ui};
 use crate::skin_library::{ApplySummary, ArmWidthMode, SkinLibrary};
 
 pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<TextureId>) {
-    ui.text_wrapped("Import PNG skins into the local library, preview them, and apply them to this game's Wine/Proton prefix.");
+    ui.text_wrapped("Import PNG skins into the local library, preview them, and apply them to this game's local registry (Windows or Wine/Proton).");
     ui.spacing();
 
     if ui.button("Import PNG images") {
