@@ -1,7 +1,7 @@
 mod aim;
-mod cosmetics;
 mod anti_aim;
 mod automation;
+mod cosmetics;
 mod esp;
 mod misc;
 mod player;
@@ -16,11 +16,16 @@ use visuals::render_visuals_tab;
 use weapon::render_weapon_tab;
 
 use crate::config::Config;
-use crate::skin_library::SkinLibrary;
 use crate::core::constants::{MENU_POS, MENU_SIZE, PROJECT_NAME};
+use crate::skin_library::SkinLibrary;
 use hudhook::imgui::{Condition, TextureId, Ui};
 
-pub fn render(ui: &Ui, cfg: &mut Config, skins: &mut SkinLibrary, preview_texture: Option<TextureId>) -> bool {
+pub fn render(
+    ui: &Ui,
+    cfg: &mut Config,
+    skins: &mut SkinLibrary,
+    preview_texture: Option<TextureId>,
+) -> bool {
     let mut unload_requested = false;
     let mut opened = cfg.menu_open;
 

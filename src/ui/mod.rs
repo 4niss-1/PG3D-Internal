@@ -33,7 +33,12 @@ pub fn setup_style(ctx: &mut Context) {
     style[StyleColor::ButtonHovered] = [0.26, 0.31, 0.40, 1.0];
 }
 
-pub fn render(ui: &Ui, on_unload: fn(), skins: &mut SkinLibrary, preview_texture: Option<TextureId>) {
+pub fn render(
+    ui: &Ui,
+    on_unload: fn(),
+    skins: &mut SkinLibrary,
+    preview_texture: Option<TextureId>,
+) {
     let mut cfg = config::global().write();
     if cfg.misc.watermark {
         watermark::render(ui);

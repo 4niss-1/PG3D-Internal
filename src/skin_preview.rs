@@ -129,10 +129,26 @@ fn add_box(
         vertices,
         indices,
         [
-            Vec3 { x: x0, y: y1, z: z1 },
-            Vec3 { x: x1, y: y1, z: z1 },
-            Vec3 { x: x1, y: y1, z: z0 },
-            Vec3 { x: x0, y: y1, z: z0 },
+            Vec3 {
+                x: x0,
+                y: y1,
+                z: z1,
+            },
+            Vec3 {
+                x: x1,
+                y: y1,
+                z: z1,
+            },
+            Vec3 {
+                x: x1,
+                y: y1,
+                z: z0,
+            },
+            Vec3 {
+                x: x0,
+                y: y1,
+                z: z0,
+            },
         ],
         faces.top,
         1.0,
@@ -141,10 +157,26 @@ fn add_box(
         vertices,
         indices,
         [
-            Vec3 { x: x0, y: y0, z: z0 },
-            Vec3 { x: x1, y: y0, z: z0 },
-            Vec3 { x: x1, y: y0, z: z1 },
-            Vec3 { x: x0, y: y0, z: z1 },
+            Vec3 {
+                x: x0,
+                y: y0,
+                z: z0,
+            },
+            Vec3 {
+                x: x1,
+                y: y0,
+                z: z0,
+            },
+            Vec3 {
+                x: x1,
+                y: y0,
+                z: z1,
+            },
+            Vec3 {
+                x: x0,
+                y: y0,
+                z: z1,
+            },
         ],
         faces.bottom,
         0.50,
@@ -153,10 +185,26 @@ fn add_box(
         vertices,
         indices,
         [
-            Vec3 { x: x0, y: y0, z: z1 },
-            Vec3 { x: x1, y: y0, z: z1 },
-            Vec3 { x: x1, y: y1, z: z1 },
-            Vec3 { x: x0, y: y1, z: z1 },
+            Vec3 {
+                x: x0,
+                y: y0,
+                z: z1,
+            },
+            Vec3 {
+                x: x1,
+                y: y0,
+                z: z1,
+            },
+            Vec3 {
+                x: x1,
+                y: y1,
+                z: z1,
+            },
+            Vec3 {
+                x: x0,
+                y: y1,
+                z: z1,
+            },
         ],
         faces.front,
         0.85,
@@ -165,10 +213,26 @@ fn add_box(
         vertices,
         indices,
         [
-            Vec3 { x: x1, y: y0, z: z0 },
-            Vec3 { x: x0, y: y0, z: z0 },
-            Vec3 { x: x0, y: y1, z: z0 },
-            Vec3 { x: x1, y: y1, z: z0 },
+            Vec3 {
+                x: x1,
+                y: y0,
+                z: z0,
+            },
+            Vec3 {
+                x: x0,
+                y: y0,
+                z: z0,
+            },
+            Vec3 {
+                x: x0,
+                y: y1,
+                z: z0,
+            },
+            Vec3 {
+                x: x1,
+                y: y1,
+                z: z0,
+            },
         ],
         faces.back,
         0.60,
@@ -177,10 +241,26 @@ fn add_box(
         vertices,
         indices,
         [
-            Vec3 { x: x0, y: y0, z: z0 },
-            Vec3 { x: x0, y: y0, z: z1 },
-            Vec3 { x: x0, y: y1, z: z1 },
-            Vec3 { x: x0, y: y1, z: z0 },
+            Vec3 {
+                x: x0,
+                y: y0,
+                z: z0,
+            },
+            Vec3 {
+                x: x0,
+                y: y0,
+                z: z1,
+            },
+            Vec3 {
+                x: x0,
+                y: y1,
+                z: z1,
+            },
+            Vec3 {
+                x: x0,
+                y: y1,
+                z: z0,
+            },
         ],
         faces.right,
         0.70,
@@ -189,10 +269,26 @@ fn add_box(
         vertices,
         indices,
         [
-            Vec3 { x: x1, y: y0, z: z1 },
-            Vec3 { x: x1, y: y0, z: z0 },
-            Vec3 { x: x1, y: y1, z: z0 },
-            Vec3 { x: x1, y: y1, z: z1 },
+            Vec3 {
+                x: x1,
+                y: y0,
+                z: z1,
+            },
+            Vec3 {
+                x: x1,
+                y: y0,
+                z: z0,
+            },
+            Vec3 {
+                x: x1,
+                y: y1,
+                z: z0,
+            },
+            Vec3 {
+                x: x1,
+                y: y1,
+                z: z1,
+            },
         ],
         faces.left,
         0.70,
@@ -218,43 +314,91 @@ fn build_humanoid() -> (Vec<Vertex>, Vec<u32>) {
     add_box(
         &mut vertices,
         &mut indices,
-        Vec3 { x: -4.0, y: 24.0, z: -4.0 },
-        Vec3 { x: 4.0, y: 32.0, z: 4.0 },
+        Vec3 {
+            x: -4.0,
+            y: 24.0,
+            z: -4.0,
+        },
+        Vec3 {
+            x: 4.0,
+            y: 32.0,
+            z: 4.0,
+        },
         head,
     );
     add_box(
         &mut vertices,
         &mut indices,
-        Vec3 { x: -4.0, y: 12.0, z: -2.0 },
-        Vec3 { x: 4.0, y: 24.0, z: 2.0 },
+        Vec3 {
+            x: -4.0,
+            y: 12.0,
+            z: -2.0,
+        },
+        Vec3 {
+            x: 4.0,
+            y: 24.0,
+            z: 2.0,
+        },
         body,
     );
     add_box(
         &mut vertices,
         &mut indices,
-        Vec3 { x: -8.0, y: 12.0, z: -2.0 },
-        Vec3 { x: -4.0, y: 24.0, z: 2.0 },
+        Vec3 {
+            x: -8.0,
+            y: 12.0,
+            z: -2.0,
+        },
+        Vec3 {
+            x: -4.0,
+            y: 24.0,
+            z: 2.0,
+        },
         right_arm,
     );
     add_box(
         &mut vertices,
         &mut indices,
-        Vec3 { x: 4.0, y: 12.0, z: -2.0 },
-        Vec3 { x: 8.0, y: 24.0, z: 2.0 },
+        Vec3 {
+            x: 4.0,
+            y: 12.0,
+            z: -2.0,
+        },
+        Vec3 {
+            x: 8.0,
+            y: 24.0,
+            z: 2.0,
+        },
         left_arm,
     );
     add_box(
         &mut vertices,
         &mut indices,
-        Vec3 { x: -4.0, y: 0.0, z: -2.0 },
-        Vec3 { x: 0.0, y: 12.0, z: 2.0 },
+        Vec3 {
+            x: -4.0,
+            y: 0.0,
+            z: -2.0,
+        },
+        Vec3 {
+            x: 0.0,
+            y: 12.0,
+            z: 2.0,
+        },
         right_leg,
     );
     add_box(
         &mut vertices,
         &mut indices,
-        Vec3 { x: 0.0, y: 0.0, z: -2.0 },
-        Vec3 { x: 4.0, y: 12.0, z: 2.0 },
+        Vec3 {
+            x: 0.0,
+            y: 0.0,
+            z: -2.0,
+        },
+        Vec3 {
+            x: 4.0,
+            y: 12.0,
+            z: 2.0,
+        },
         left_leg,
     );
 
@@ -450,7 +594,10 @@ mod tests {
             .pixels()
             .filter(|pixel| pixel.0 != [17, 19, 25, 255])
             .count();
-        assert!(changed > 1_000, "expected a visible humanoid, got {changed} lit pixels");
+        assert!(
+            changed > 1_000,
+            "expected a visible humanoid, got {changed} lit pixels"
+        );
     }
 
     #[test]

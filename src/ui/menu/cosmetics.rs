@@ -101,19 +101,33 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
         changed |= ui.checkbox("Automatic processing", &mut options.automatic);
         ui.indent();
         changed |= ui.checkbox("Flip arm top face", &mut options.flip_arm_top);
-        changed |= ui.checkbox("Remove eyeliner-overlap pixels", &mut options.remove_eyeline);
+        changed |= ui.checkbox(
+            "Remove eyeliner-overlap pixels",
+            &mut options.remove_eyeline,
+        );
         changed |= ui.checkbox("Merge head second layer", &mut options.merge_head);
         changed |= ui.checkbox("Merge body second layer", &mut options.merge_body);
         changed |= ui.checkbox("Merge arm second layer", &mut options.merge_arms);
         changed |= ui.checkbox("Merge leg second layer", &mut options.merge_legs);
-        changed |= ui.checkbox("Use left arm texture as source", &mut options.arm_source_left);
-        changed |= ui.checkbox("Use left leg texture as source", &mut options.leg_source_left);
+        changed |= ui.checkbox(
+            "Use left arm texture as source",
+            &mut options.arm_source_left,
+        );
+        changed |= ui.checkbox(
+            "Use left leg texture as source",
+            &mut options.leg_source_left,
+        );
         ui.unindent();
 
         let width_label = options.arm_width_mode.label();
         if let Some(_combo) = ui.begin_combo("Arm width correction", width_label) {
-            for mode in [ArmWidthMode::Auto, ArmWidthMode::Force3px, ArmWidthMode::Force4px] {
-                if ui.selectable_config(mode.label())
+            for mode in [
+                ArmWidthMode::Auto,
+                ArmWidthMode::Force3px,
+                ArmWidthMode::Force4px,
+            ] {
+                if ui
+                    .selectable_config(mode.label())
                     .selected(options.arm_width_mode == mode)
                     .build()
                 {
@@ -147,12 +161,16 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
 
     ui.separator();
     ui.text_wrapped(skins.status());
-    ui.text_disabled("Local-only workflow: this tab does not contact game servers or cloud-save services.");
+    ui.text_disabled(
+        "Local-only workflow: this tab does not contact game servers or cloud-save services.",
+    );
 }
-
 
 fn render_apply_summary(ui: &Ui, summary: ApplySummary) {
     ui.text(format!("Existing PG3D skins found: {}", summary.existing));
     ui.text(format!("New skins to add: {}", summary.added));
-    ui.text(format!("Already present (will not be duplicated): {}", summary.duplicates));
+    ui.text(format!(
+        "Already present (will not be duplicated): {}",
+        summary.duplicates
+    ));
 }

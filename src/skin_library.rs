@@ -1,18 +1,18 @@
 use image::{DynamicImage, ImageFormat, RgbaImage, imageops::crop_imm};
+use rfd::FileDialog;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, WIN32_ERROR};
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_BINARY, REG_OPTION_NON_VOLATILE,
     REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegCreateKeyExW, RegOpenKeyExW, RegQueryValueExW,
     RegSetValueExW,
 };
-use rfd::FileDialog;
+use windows::core::PCWSTR;
 
 const REGISTRY_PATH: &str = "Software\\Pixel Gun Team\\Pixel Gun 3D";
 const SKIN_VALUE_NAME: &str = "User Skins_h1196497400";
@@ -210,7 +210,10 @@ impl SkinLibrary {
         if !library.entries.is_empty() {
             library.selected = Some(0);
             library.rename_buffer = library.entries[0].name.clone();
-            library.status = format!("Loaded {} skin(s) from the local library.", library.entries.len());
+            library.status = format!(
+                "Loaded {} skin(s) from the local library.",
+                library.entries.len()
+            );
         }
         library
     }
@@ -233,7 +236,11 @@ impl SkinLibrary {
         let Some(index) = self.selected else {
             return;
         };
-        let Some(source_png) = self.entries.get(index).map(|entry| entry.source_png.clone()) else {
+        let Some(source_png) = self
+            .entries
+            .get(index)
+            .map(|entry| entry.source_png.clone())
+        else {
             return;
         };
         if self.entries[index].options == options {
@@ -249,7 +256,9 @@ impl SkinLibrary {
                 self.preview_revision = self.preview_revision.wrapping_add(1);
                 self.status = "Processing options updated for this skin.".to_owned();
                 if let Err(error) = self.save_manifest() {
-                    self.status = format!("Options updated, but library metadata could not be saved: {error}");
+                    self.status = format!(
+                        "Options updated, but library metadata could not be saved: {error}"
+                    );
                 }
             }
             Err(error) => self.status = format!("Could not reprocess this skin: {error}"),
@@ -280,7 +289,8 @@ impl SkinLibrary {
             format!("Options applied, but {failures} skin(s) could not be reprocessed.")
         };
         if let Err(error) = self.save_manifest() {
-            self.status = format!("Options applied, but library metadata could not be saved: {error}");
+            self.status =
+                format!("Options applied, but library metadata could not be saved: {error}");
         }
     }
 
@@ -299,7 +309,8 @@ impl SkinLibrary {
         self.rename_buffer = self.entries[target].name.clone();
         self.preview_revision = self.preview_revision.wrapping_add(1);
         if let Err(error) = self.save_manifest() {
-            self.status = format!("Order changed, but library metadata could not be saved: {error}");
+            self.status =
+                format!("Order changed, but library metadata could not be saved: {error}");
         } else {
             self.status = "Skin order updated in the local library.".to_owned();
         }
@@ -431,7 +442,11 @@ impl SkinLibrary {
                 skipped += 1;
                 continue;
             };
-            if self.entries.iter().any(|entry| entry.processed_png == processed_png) {
+            if self
+                .entries
+                .iter()
+                .any(|entry| entry.processed_png == processed_png)
+            {
                 skipped += 1;
                 continue;
             }
@@ -441,7 +456,10 @@ impl SkinLibrary {
             } else {
                 registry_id
             };
-            let name = maps.names.get(&id).cloned()
+            let name = maps
+                .names
+                .get(&id)
+                .cloned()
                 .or(registry_name)
                 .filter(|name| !name.trim().is_empty())
                 .unwrap_or_else(|| "Imported PG3D skin".to_owned());
@@ -464,14 +482,22 @@ impl SkinLibrary {
 
         if imported > 0 {
             self.selected = Some(self.entries.len() - 1);
-            self.rename_buffer = self.entries.last().map(|entry| entry.name.clone()).unwrap_or_default();
+            self.rename_buffer = self
+                .entries
+                .last()
+                .map(|entry| entry.name.clone())
+                .unwrap_or_default();
             self.preview_revision = self.preview_revision.wrapping_add(1);
             if let Err(error) = self.save_manifest() {
-                self.status = format!("Imported {imported} skin(s), but library metadata could not be saved: {error}");
+                self.status = format!(
+                    "Imported {imported} skin(s), but library metadata could not be saved: {error}"
+                );
                 return;
             }
         }
-        self.status = format!("Imported {imported} existing local PG3D skin(s); skipped {skipped} unsupported or duplicate entries. No registry values were changed.");
+        self.status = format!(
+            "Imported {imported} existing local PG3D skin(s); skipped {skipped} unsupported or duplicate entries. No registry values were changed."
+        );
     }
 
     pub fn import_paths(&mut self, paths: Vec<PathBuf>) {
@@ -482,13 +508,20 @@ impl SkinLibrary {
             let result = self.import_one(&path);
             match result {
                 Ok(()) => imported += 1,
-                Err(error) => failures.push(format!("{}: {error}", path.file_name().and_then(|s| s.to_str()).unwrap_or("image"))),
+                Err(error) => failures.push(format!(
+                    "{}: {error}",
+                    path.file_name().and_then(|s| s.to_str()).unwrap_or("image")
+                )),
             }
         }
 
         if imported > 0 {
             self.selected = Some(self.entries.len() - 1);
-            self.rename_buffer = self.entries.last().map(|entry| entry.name.clone()).unwrap_or_default();
+            self.rename_buffer = self
+                .entries
+                .last()
+                .map(|entry| entry.name.clone())
+                .unwrap_or_default();
             self.preview_revision = self.preview_revision.wrapping_add(1);
             if let Err(error) = self.save_manifest() {
                 failures.push(format!("Library metadata could not be saved: {error}"));
@@ -507,7 +540,11 @@ impl SkinLibrary {
         if !path.is_file() {
             return Err("not a regular file".to_owned());
         }
-        if path.extension().and_then(|value| value.to_str()).is_none_or(|value| !value.eq_ignore_ascii_case("png")) {
+        if path
+            .extension()
+            .and_then(|value| value.to_str())
+            .is_none_or(|value| !value.eq_ignore_ascii_case("png"))
+        {
             return Err("only PNG files are supported".to_owned());
         }
         let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
@@ -515,16 +552,29 @@ impl SkinLibrary {
             return Err("PNG exceeds the 16 MiB import limit".to_owned());
         }
         let source_png = fs::read(path).map_err(|error| error.to_string())?;
-        if self.entries.iter().any(|entry| entry.source_png.as_slice() == source_png) {
+        if self
+            .entries
+            .iter()
+            .any(|entry| entry.source_png.as_slice() == source_png)
+        {
             return Err("this image is already in the library".to_owned());
         }
         let options = SkinProcessingOptions::default();
         let (preview, processed_png) = prepare_skin(&source_png, &options)?;
         let id = self.allocate_id();
         let file_name = format!("skin-{id}.png");
-        fs::write(self.directory.join(&file_name), &source_png).map_err(|error| error.to_string())?;
-        let name = path.file_stem().and_then(|value| value.to_str()).unwrap_or("Imported skin").trim();
-        let name = if name.is_empty() { "Imported skin" } else { name };
+        fs::write(self.directory.join(&file_name), &source_png)
+            .map_err(|error| error.to_string())?;
+        let name = path
+            .file_stem()
+            .and_then(|value| value.to_str())
+            .unwrap_or("Imported skin")
+            .trim();
+        let name = if name.is_empty() {
+            "Imported skin"
+        } else {
+            name
+        };
 
         self.entries.push(SkinEntry {
             id,
@@ -574,7 +624,9 @@ impl SkinLibrary {
         }
         match self.save_manifest() {
             Ok(()) => self.status = "Skin name updated.".to_owned(),
-            Err(error) => self.status = format!("Name changed in memory but could not be saved: {error}"),
+            Err(error) => {
+                self.status = format!("Name changed in memory but could not be saved: {error}")
+            }
         }
     }
 
@@ -593,14 +645,23 @@ impl SkinLibrary {
         } else {
             Some(index.min(self.entries.len() - 1))
         };
-        self.rename_buffer = self.selected
+        self.rename_buffer = self
+            .selected
             .and_then(|i| self.entries.get(i))
             .map(|entry| entry.name.clone())
             .unwrap_or_default();
         self.preview_revision = self.preview_revision.wrapping_add(1);
         match self.save_manifest() {
-            Ok(()) => self.status = "Skin removed from the local library. The game registry was not changed.".to_owned(),
-            Err(error) => self.status = format!("Skin removed in memory but library metadata could not be saved: {error}"),
+            Ok(()) => {
+                self.status =
+                    "Skin removed from the local library. The game registry was not changed."
+                        .to_owned()
+            }
+            Err(error) => {
+                self.status = format!(
+                    "Skin removed in memory but library metadata could not be saved: {error}"
+                )
+            }
         }
     }
 
@@ -619,9 +680,7 @@ impl SkinLibrary {
                 self.apply_confirmation = true;
                 self.status = format!(
                     "Preflight complete: found {} existing PG3D skin(s); {} new skin(s) will be added and {} duplicate(s) will be skipped.",
-                    merged.summary.existing,
-                    merged.summary.added,
-                    merged.summary.duplicates
+                    merged.summary.existing, merged.summary.added, merged.summary.duplicates
                 );
             }
             Err(error) => {
@@ -663,23 +722,27 @@ impl SkinLibrary {
         self.status = match result {
             Ok(summary) => format!(
                 "PG3D registry updated: preserved {} existing skin(s), added {} new skin(s), skipped {} duplicate(s). Restart the game to reload the collection.",
-                summary.existing,
-                summary.added,
-                summary.duplicates
+                summary.existing, summary.added, summary.duplicates
             ),
-            Err(error) => format!("Could not finish updating the PG3D registry: {error}. Existing skin data was read before the write was attempted."),
+            Err(error) => format!(
+                "Could not finish updating the PG3D registry: {error}. Existing skin data was read before the write was attempted."
+            ),
         };
     }
 
     fn save_manifest(&self) -> Result<(), String> {
         let manifest = SkinManifest {
             version: 1,
-            skins: self.entries.iter().map(|entry| SkinManifestEntry {
-                id: entry.id.clone(),
-                name: entry.name.clone(),
-                file_name: entry.file_name.clone(),
-                options: entry.options,
-            }).collect(),
+            skins: self
+                .entries
+                .iter()
+                .map(|entry| SkinManifestEntry {
+                    id: entry.id.clone(),
+                    name: entry.name.clone(),
+                    file_name: entry.file_name.clone(),
+                    options: entry.options,
+                })
+                .collect(),
         };
         let bytes = serde_json::to_vec_pretty(&manifest).map_err(|error| error.to_string())?;
         let path = self.directory.join("library.json");
@@ -690,7 +753,10 @@ impl SkinLibrary {
 fn library_directory() -> PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("USERPROFILE").map(|path| PathBuf::from(path).join("AppData").join("Roaming")))
+        .or_else(|| {
+            std::env::var_os("USERPROFILE")
+                .map(|path| PathBuf::from(path).join("AppData").join("Roaming"))
+        })
         .unwrap_or_else(std::env::temp_dir);
     base.join("PG3D-Internal").join("SkinStudio").join("skins")
 }
@@ -710,7 +776,9 @@ fn prepare_skin(
         .into_rgba8();
     let (width, height) = decoded.dimensions();
     if !matches!((width, height), (64, 32) | (64, 64)) {
-        return Err(format!("expected a 64x32 or 64x64 skin, received {width}x{height}"));
+        return Err(format!(
+            "expected a 64x32 or 64x64 skin, received {width}x{height}"
+        ));
     }
 
     let processed = process_skin(decoded, options);
@@ -886,7 +954,12 @@ fn paste_mirrored_limb_block(
     let [dx, dy] = destination;
 
     // Top and bottom: preserve their atlas positions and flip each face.
-    paste_opaque_flip_x(image, [sx + depth, sy], [dx + depth, dy], [face_width, depth]);
+    paste_opaque_flip_x(
+        image,
+        [sx + depth, sy],
+        [dx + depth, dy],
+        [face_width, depth],
+    );
     paste_opaque_flip_x(
         image,
         [sx + depth + face_width, sy],
@@ -1039,11 +1112,22 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
 }
 
 fn safe_export_name(name: &str) -> String {
-    let cleaned: String = name.chars()
-        .map(|character| if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') { character } else { '_' })
+    let cleaned: String = name
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') {
+                character
+            } else {
+                '_'
+            }
+        })
         .take(48)
         .collect();
-    if cleaned.is_empty() { "skin".to_owned() } else { cleaned }
+    if cleaned.is_empty() {
+        "skin".to_owned()
+    } else {
+        cleaned
+    }
 }
 
 fn base64_encode(bytes: &[u8]) -> String {
@@ -1055,8 +1139,16 @@ fn base64_encode(bytes: &[u8]) -> String {
         let third = *chunk.get(2).unwrap_or(&0);
         output.push(TABLE[(first >> 2) as usize] as char);
         output.push(TABLE[(((first & 0x03) << 4) | (second >> 4)) as usize] as char);
-        output.push(if chunk.len() > 1 { TABLE[(((second & 0x0f) << 2) | (third >> 6)) as usize] as char } else { '=' });
-        output.push(if chunk.len() > 2 { TABLE[(third & 0x3f) as usize] as char } else { '=' });
+        output.push(if chunk.len() > 1 {
+            TABLE[(((second & 0x0f) << 2) | (third >> 6)) as usize] as char
+        } else {
+            '='
+        });
+        output.push(if chunk.len() > 2 {
+            TABLE[(third & 0x3f) as usize] as char
+        } else {
+            '='
+        });
     }
     output
 }
@@ -1080,7 +1172,8 @@ fn registry_texture_matches(encoded: &str, incoming_png: &[u8]) -> bool {
     let Ok(existing_bytes) = base64_decode(encoded) else {
         return false;
     };
-    let Ok(existing) = image::load_from_memory_with_format(&existing_bytes, ImageFormat::Png) else {
+    let Ok(existing) = image::load_from_memory_with_format(&existing_bytes, ImageFormat::Png)
+    else {
         return false;
     };
     let Ok(incoming) = image::load_from_memory_with_format(incoming_png, ImageFormat::Png) else {
@@ -1102,7 +1195,8 @@ fn merge_registry_maps(existing: &RegistryMaps, entries: &[SkinEntry]) -> Merged
         let encoded = base64_encode(&entry.processed_png);
 
         if let Some((existing_id, _)) = maps.skins.iter().find(|(_, value)| {
-            registry_texture_matches(value, &entry.processed_png) || value.as_str() == encoded.as_str()
+            registry_texture_matches(value, &entry.processed_png)
+                || value.as_str() == encoded.as_str()
         }) {
             // A matching ID means this is an entry previously applied by this library;
             // honor a deliberate local rename. Same image under a different ID is kept
@@ -1161,7 +1255,10 @@ fn allocate_registry_id(used_ids: &mut HashSet<String>) -> String {
 }
 
 fn read_registry_maps() -> Result<RegistryMaps, String> {
-    let path: Vec<u16> = REGISTRY_PATH.encode_utf16().chain(std::iter::once(0)).collect();
+    let path: Vec<u16> = REGISTRY_PATH
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
     let mut raw_key = HKEY::default();
     let status = unsafe {
         RegOpenKeyExW(
@@ -1177,7 +1274,10 @@ fn read_registry_maps() -> Result<RegistryMaps, String> {
         return Ok(RegistryMaps::default());
     }
     if status != WIN32_ERROR(0) {
-        return Err(format!("RegOpenKeyExW failed with Windows error {}", status.0));
+        return Err(format!(
+            "RegOpenKeyExW failed with Windows error {}",
+            status.0
+        ));
     }
 
     let key = RegistryKey(raw_key);
@@ -1200,8 +1300,9 @@ fn read_registry_json_map(
     // The hashed value wins if the same ID occurs in both maps.
     for name in [primary_name, legacy_name] {
         if let Some((value_type, bytes)) = read_registry_value(key, name)? {
-            let parsed = decode_registry_json_map(value_type, &bytes)
-                .map_err(|error| format!("could not parse existing registry value {name}: {error}"))?;
+            let parsed = decode_registry_json_map(value_type, &bytes).map_err(|error| {
+                format!("could not parse existing registry value {name}: {error}")
+            })?;
             for (id, skin) in parsed {
                 merged.entry(id).or_insert(skin);
             }
@@ -1231,10 +1332,15 @@ fn read_registry_value(
         return Ok(None);
     }
     if status != WIN32_ERROR(0) && status != ERROR_MORE_DATA {
-        return Err(format!("RegQueryValueExW size query for {name} failed with Windows error {}", status.0));
+        return Err(format!(
+            "RegQueryValueExW size query for {name} failed with Windows error {}",
+            status.0
+        ));
     }
     if size > MAX_REGISTRY_VALUE_BYTES {
-        return Err(format!("existing registry value {name} is unexpectedly large ({size} bytes)"));
+        return Err(format!(
+            "existing registry value {name} is unexpectedly large ({size} bytes)"
+        ));
     }
 
     // Registry values can change between the size query and the data query.
@@ -1242,7 +1348,11 @@ fn read_registry_value(
     for _ in 0..3 {
         let mut bytes = vec![0u8; size as usize];
         let mut actual_size = size;
-        let data_pointer = if bytes.is_empty() { None } else { Some(bytes.as_mut_ptr()) };
+        let data_pointer = if bytes.is_empty() {
+            None
+        } else {
+            Some(bytes.as_mut_ptr())
+        };
         let status = unsafe {
             RegQueryValueExW(
                 key.0,
@@ -1256,21 +1366,30 @@ fn read_registry_value(
 
         if status == WIN32_ERROR(0) {
             if actual_size as usize > bytes.len() {
-                return Err(format!("registry value {name} returned an invalid byte count"));
+                return Err(format!(
+                    "registry value {name} returned an invalid byte count"
+                ));
             }
             bytes.truncate(actual_size as usize);
             return Ok(Some((value_type, bytes)));
         }
         if status != ERROR_MORE_DATA {
-            return Err(format!("RegQueryValueExW for {name} failed with Windows error {}", status.0));
+            return Err(format!(
+                "RegQueryValueExW for {name} failed with Windows error {}",
+                status.0
+            ));
         }
         if actual_size > MAX_REGISTRY_VALUE_BYTES {
-            return Err(format!("existing registry value {name} is unexpectedly large ({actual_size} bytes)"));
+            return Err(format!(
+                "existing registry value {name} is unexpectedly large ({actual_size} bytes)"
+            ));
         }
         size = actual_size.max(size.saturating_mul(2));
     }
 
-    Err(format!("registry value {name} kept changing while it was being read"))
+    Err(format!(
+        "registry value {name} kept changing while it was being read"
+    ))
 }
 
 fn decode_registry_json_map(
@@ -1278,7 +1397,10 @@ fn decode_registry_json_map(
     bytes: &[u8],
 ) -> Result<BTreeMap<String, String>, String> {
     let json = if value_type == REG_BINARY {
-        let end = bytes.iter().rposition(|byte| *byte != 0).map_or(0, |index| index + 1);
+        let end = bytes
+            .iter()
+            .rposition(|byte| *byte != 0)
+            .map_or(0, |index| index + 1);
         std::str::from_utf8(&bytes[..end])
             .map_err(|error| format!("binary JSON is not valid UTF-8: {error}"))?
             .to_owned()
@@ -1304,7 +1426,10 @@ fn decode_registry_json_map(
 }
 
 fn write_registry_values(skins: &[u8], names: &[u8]) -> Result<(), String> {
-    let path: Vec<u16> = REGISTRY_PATH.encode_utf16().chain(std::iter::once(0)).collect();
+    let path: Vec<u16> = REGISTRY_PATH
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
     let mut key = HKEY::default();
     let status = unsafe {
         RegCreateKeyExW(
@@ -1320,7 +1445,10 @@ fn write_registry_values(skins: &[u8], names: &[u8]) -> Result<(), String> {
         )
     };
     if status != WIN32_ERROR(0) {
-        return Err(format!("RegCreateKeyExW failed with Windows error {}", status.0));
+        return Err(format!(
+            "RegCreateKeyExW failed with Windows error {}",
+            status.0
+        ));
     }
     let key = RegistryKey(key);
 
@@ -1336,12 +1464,14 @@ fn write_registry_values(skins: &[u8], names: &[u8]) -> Result<(), String> {
             )
         };
         if status != WIN32_ERROR(0) {
-            return Err(format!("RegSetValueExW for {name} failed with Windows error {}", status.0));
+            return Err(format!(
+                "RegSetValueExW for {name} failed with Windows error {}",
+                status.0
+            ));
         }
     }
     Ok(())
 }
-
 
 #[cfg(test)]
 mod merge_tests {
@@ -1405,7 +1535,10 @@ mod merge_tests {
         assert_eq!(merged.summary.added, 1);
         assert_eq!(merged.summary.duplicates, 0);
         assert_eq!(merged.maps.skins.get("1001"), Some(&existing_skin));
-        assert_eq!(merged.maps.names.get("1001").map(String::as_str), Some("Existing skin"));
+        assert_eq!(
+            merged.maps.names.get("1001").map(String::as_str),
+            Some("Existing skin")
+        );
         assert_eq!(merged.maps.skins.len(), 2);
     }
 
@@ -1424,7 +1557,10 @@ mod merge_tests {
         assert_eq!(merged.summary.duplicates, 1);
         assert_eq!(merged.maps.skins.len(), 1);
         assert_eq!(merged.maps.skins.get("1001"), Some(&existing_skin));
-        assert_eq!(merged.maps.names.get("1001").map(String::as_str), Some("Keep this name"));
+        assert_eq!(
+            merged.maps.names.get("1001").map(String::as_str),
+            Some("Keep this name")
+        );
     }
 
     #[test]
@@ -1442,7 +1578,13 @@ mod merge_tests {
         assert_eq!(merged.summary.added, 1);
         assert_eq!(merged.maps.skins.len(), 2);
         assert_eq!(merged.maps.skins.get("2002"), Some(&existing_skin));
-        assert!(merged.maps.skins.iter().any(|(id, value)| id != "2002" && value == &base64_encode(b"different-data")));
+        assert!(
+            merged
+                .maps
+                .skins
+                .iter()
+                .any(|(id, value)| id != "2002" && value == &base64_encode(b"different-data"))
+        );
     }
 
     #[test]
@@ -1482,5 +1624,4 @@ mod merge_tests {
         let image = RgbaImage::new(64, 32);
         assert_eq!(detect_arm_width(&image), ArmWidthDetection::Classic);
     }
-
 }
