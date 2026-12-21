@@ -18,9 +18,13 @@ pub enum DiagChannel {
     NativeAnimation = 4,
     ResultFlow = 5,
     ResultWindow = 6,
+    AimSnapshot = 7,
+    AimRender = 8,
+    AimSelection = 9,
+    AimView = 10,
 }
 
-const CHANNEL_COUNT: usize = 7;
+const CHANNEL_COUNT: usize = 11;
 
 pub fn record(channel: DiagChannel, message: impl FnOnce() -> String) {
     static CLOCKS: OnceLock<Mutex<[Option<Instant>; CHANNEL_COUNT]>> = OnceLock::new();
