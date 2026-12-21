@@ -67,17 +67,27 @@ impl WeaponVisualSdk {
                 handle
             };
             let mesh = api.retained_object(handle)?;
-            let success = if let Some((bake, _)) = effect {
-                // Both native ParticleSystemBakeMeshOptions.Default and bool
-                // useTransform=false have the zero representation. With neither
-                // transform baked in, the same rig mapping applies exactly once.
-                let mut options: i32 = 0;
-                unsafe {
-                    api.invoke_checked(
-                        bake,
-                        renderer,
-                        &mut [mesh, camera, (&mut options as *mut i32).cast()],
-                    )
+            let success = if let Some((bake, is_particle)) = effect {
+                if is_particle {
+                    // ParticleSystemRenderer takes the Int32 options enum.
+                    let mut options: i32 = 0;
+                    unsafe {
+                        api.invoke_checked(
+                            bake,
+                            renderer,
+                            &mut [mesh, camera, (&mut options as *mut i32).cast()],
+                        )
+                    }
+                } else {
+                    // TrailRenderer and LineRenderer take a one-byte Boolean.
+                    let mut use_transform = false;
+                    unsafe {
+                        api.invoke_checked(
+                            bake,
+                            renderer,
+                            &mut [mesh, camera, (&mut use_transform as *mut bool).cast()],
+                        )
+                    }
                 }
             } else {
                 unsafe { api.invoke_checked(self.bake_mesh, renderer, &mut [mesh]) }
