@@ -430,15 +430,15 @@ impl SkinLibrary {
                     continue;
                 }
             };
-            if self.entries.iter().any(|entry| entry.source_png == source_png) {
-                skipped += 1;
-                continue;
-            }
             let options = SkinProcessingOptions::preserve_source();
             let Ok((preview, processed_png)) = prepare_skin(&source_png, &options) else {
                 skipped += 1;
                 continue;
             };
+            if self.entries.iter().any(|entry| entry.processed_png == processed_png) {
+                skipped += 1;
+                continue;
+            }
             let id = if self.entries.iter().any(|entry| entry.id == registry_id) {
                 self.allocate_id()
             } else {
@@ -1269,6 +1269,37 @@ mod merge_tests {
             processed_png: bytes.to_vec(),
             options: SkinProcessingOptions::default(),
         }
+    }
+
+    #[test]
+    fn base64_round_trips_varied_lengths() {
+        for bytes in [
+            b"".as_slice(),
+            b"a".as_slice(),
+            b"ab".as_slice(),
+            b"abc".as_slice(),
+            b"skin-png-data".as_slice(),
+            &[0, 1, 2, 127, 128, 254, 255][..],
+        ] {
+            let encoded = base64_encode(bytes);
+            assert_eq!(base64_decode(&encoded).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn disabled_processing_preserves_the_source_atlas() {
+        let mut source = RgbaImage::new(64, 64);
+        for (index, pixel) in source.pixels_mut().enumerate() {
+            *pixel = image::Rgba([
+                (index & 0xff) as u8,
+                ((index >> 8) & 0xff) as u8,
+                ((index >> 16) & 0xff) as u8,
+                255,
+            ]);
+        }
+        let original = source.clone();
+        let processed = process_skin(source, &SkinProcessingOptions::preserve_source());
+        assert_eq!(processed, original);
     }
 
     #[test]
