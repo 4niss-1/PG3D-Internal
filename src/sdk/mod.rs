@@ -44,12 +44,21 @@ impl Pg3dSdk {
         let camera = CameraSdk::resolve(api, core_image)?;
         let player = PlayerSdk::resolve(api, game_image)?;
         let weapon = WeaponSdk::resolve(api, game_image)?;
+        let weapon_visual = weapon_visual::WeaponVisualSdk::resolve(api, core_image);
+        if let Some(visual) = weapon_visual.as_ref() {
+            visual.record_bindings();
+        } else {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.weapon_visual] unavailable: required Unity rendering binding unresolved"
+                    .into()
+            });
+        }
 
         Some(Self {
             world: world::WorldSdk::resolve(api, game_image),
             actions: actions::ActionsSdk::resolve(api, game_image),
             scope: scope::ScopeSdk::resolve(api, game_image),
-            weapon_visual: weapon_visual::WeaponVisualSdk::resolve(api, core_image),
+            weapon_visual,
             automation: AutomationSdk::resolve(api, game_image, core_image),
             unity,
             camera,
