@@ -755,14 +755,15 @@ fn process_skin(mut image: RgbaImage, options: &SkinProcessingOptions) -> RgbaIm
         }
         if options.merge_arms {
             if options.arm_source_left {
-                paste_mirrored_limb_block(&mut image, [48, 48], [40, 16]);
+                let face_width = detected_arm_face_width(&image, [48, 48]);
+                paste_mirrored_limb_block(&mut image, [48, 48], [40, 16], face_width);
             } else {
                 paste_opaque(&mut image, [40, 32], [40, 16], [14, 16]);
             }
         }
         if options.merge_legs {
             if options.leg_source_left {
-                paste_mirrored_limb_block(&mut image, [0, 48], [0, 16]);
+                paste_mirrored_limb_block(&mut image, [0, 48], [0, 16], 4);
             } else {
                 paste_opaque(&mut image, [0, 32], [0, 16], [16, 16]);
             }
@@ -770,7 +771,7 @@ fn process_skin(mut image: RgbaImage, options: &SkinProcessingOptions) -> RgbaIm
     }
 
     let convert_arm = match options.arm_width_mode {
-        ArmWidthMode::Auto => !limb_slot_is_4px(&image, [40, 16]),
+        ArmWidthMode::Auto => detect_arm_width(&image) == ArmWidthDetection::Slim,
         ArmWidthMode::Force3px => true,
         ArmWidthMode::Force4px => false,
     };
@@ -793,16 +794,74 @@ fn clear_pixel(image: &mut RgbaImage, x: u32, y: u32) {
     }
 }
 
-fn limb_slot_is_4px(image: &RgbaImage, origin: [u32; 2]) -> bool {
-    let x = origin[0] + 14;
-    let mut opaque = 0usize;
-    for offset in 0..12 {
-        let y = origin[1] + 4 + offset;
-        if x < image.width() && y < image.height() && image.get_pixel(x, y).0[3] >= 128 {
-            opaque += 1;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ArmWidthDetection {
+    Slim,
+    Classic,
+    Ambiguous,
+}
+
+// Alex's 3px arm UV leaves the outer two texels of these classic-arm
+// regions unused. Check the top/bottom strip and back-face strip on both
+// base arms, rather than relying on one pixel column from one arm.
+fn detect_arm_width(image: &RgbaImage) -> ArmWidthDetection {
+    if image.height() < 64 {
+        // Legacy 64x32 skins predate the Alex/slim arm layout.
+        return ArmWidthDetection::Classic;
+    }
+
+    let right = detect_arm_slot(image, [40, 16]);
+    let left = detect_arm_slot(image, [32, 48]);
+    match (right, left) {
+        (ArmWidthDetection::Classic, _) | (_, ArmWidthDetection::Classic) => {
+            ArmWidthDetection::Classic
+        }
+        (ArmWidthDetection::Slim, ArmWidthDetection::Slim) => ArmWidthDetection::Slim,
+        _ => ArmWidthDetection::Ambiguous,
+    }
+}
+
+fn detect_arm_slot(image: &RgbaImage, origin: [u32; 2]) -> ArmWidthDetection {
+    // Two top/bottom texels and two back-face texels are available only
+    // in the classic 4px layout. Any non-zero alpha is meaningful evidence.
+    let regions = [
+        ([origin[0] + 10, origin[1]], [2, 4]),
+        ([origin[0] + 14, origin[1] + 4], [2, 12]),
+    ];
+    let mut occupied_pixels = 0usize;
+    let mut occupied_regions = 0usize;
+
+    for (region_origin, size) in regions {
+        let mut region_occupied = 0usize;
+        for y in region_origin[1]..region_origin[1] + size[1] {
+            for x in region_origin[0]..region_origin[0] + size[0] {
+                if x < image.width() && y < image.height() && image.get_pixel(x, y).0[3] > 0 {
+                    region_occupied += 1;
+                }
+            }
+        }
+        occupied_pixels += region_occupied;
+        if region_occupied > 0 {
+            occupied_regions += 1;
         }
     }
-    opaque as f32 / 12.0 >= 0.8
+
+    if occupied_pixels == 0 {
+        ArmWidthDetection::Slim
+    } else if occupied_pixels >= 4 || (occupied_regions == 2 && occupied_pixels >= 2) {
+        ArmWidthDetection::Classic
+    } else {
+        // A lone opaque speck is inconclusive. Auto mode leaves ambiguous
+        // textures at 4px rather than shifting a potentially classic atlas.
+        ArmWidthDetection::Ambiguous
+    }
+}
+
+fn detected_arm_face_width(image: &RgbaImage, origin: [u32; 2]) -> u32 {
+    match detect_arm_slot(image, origin) {
+        ArmWidthDetection::Slim => 3,
+        ArmWidthDetection::Classic | ArmWidthDetection::Ambiguous => 4,
+    }
 }
 
 fn clear_rect(image: &mut RgbaImage, origin: [u32; 2], size: [u32; 2]) {
@@ -815,8 +874,12 @@ fn clear_rect(image: &mut RgbaImage, origin: [u32; 2], size: [u32; 2]) {
     }
 }
 
-fn paste_mirrored_limb_block(image: &mut RgbaImage, source: [u32; 2], destination: [u32; 2]) {
-    let face_width = if limb_slot_is_4px(image, source) { 4 } else { 3 };
+fn paste_mirrored_limb_block(
+    image: &mut RgbaImage,
+    source: [u32; 2],
+    destination: [u32; 2],
+    face_width: u32,
+) {
     let depth = 4;
     let side_height = 12;
     let [sx, sy] = source;
@@ -861,13 +924,14 @@ fn paste_mirrored_limb_block(image: &mut RgbaImage, source: [u32; 2], destinatio
 fn select_arm_source(image: &mut RgbaImage) {
     let source = [32, 48];
     clear_rect(image, [40, 16], [16, 16]);
-    paste_mirrored_limb_block(image, source, [40, 16]);
+    let face_width = detected_arm_face_width(image, source);
+    paste_mirrored_limb_block(image, source, [40, 16], face_width);
 }
 
 fn select_leg_source(image: &mut RgbaImage) {
     let source = [16, 48];
     clear_rect(image, [0, 16], [16, 16]);
-    paste_mirrored_limb_block(image, source, [0, 16]);
+    paste_mirrored_limb_block(image, source, [0, 16], 4);
 }
 
 fn snapshot_rect(image: &RgbaImage, source: [u32; 2], size: [u32; 2]) -> Vec<[u8; 4]> {
@@ -1380,4 +1444,43 @@ mod merge_tests {
         assert_eq!(merged.maps.skins.get("2002"), Some(&existing_skin));
         assert!(merged.maps.skins.iter().any(|(id, value)| id != "2002" && value == &base64_encode(b"different-data")));
     }
+
+    #[test]
+    fn auto_detection_recognizes_slim_arms_from_both_arm_uv_regions() {
+        let mut image = RgbaImage::from_pixel(64, 64, image::Rgba([120, 90, 70, 255]));
+        // Alex leaves these classic-only texels transparent on both arms.
+        for (origin, size) in [
+            ([50, 16], [2, 4]),
+            ([54, 20], [2, 12]),
+            ([42, 48], [2, 4]),
+            ([46, 52], [2, 12]),
+        ] {
+            clear_rect(&mut image, origin, size);
+        }
+        assert_eq!(detect_arm_width(&image), ArmWidthDetection::Slim);
+    }
+
+    #[test]
+    fn auto_detection_recognizes_classic_arms_from_multiple_texels() {
+        let mut image = RgbaImage::new(64, 64);
+        for (x, y) in [(54, 20), (55, 20), (54, 21), (55, 21)] {
+            *image.get_pixel_mut(x, y) = image::Rgba([200, 100, 80, 255]);
+        }
+        assert_eq!(detect_arm_width(&image), ArmWidthDetection::Classic);
+    }
+
+    #[test]
+    fn auto_detection_treats_one_opaque_speck_as_ambiguous() {
+        let mut image = RgbaImage::new(64, 64);
+        *image.get_pixel_mut(54, 20) = image::Rgba([200, 100, 80, 255]);
+        assert_eq!(detect_arm_width(&image), ArmWidthDetection::Ambiguous);
+        assert_eq!(detected_arm_face_width(&image, [40, 16]), 4);
+    }
+
+    #[test]
+    fn auto_detection_keeps_legacy_64x32_skins_classic() {
+        let image = RgbaImage::new(64, 32);
+        assert_eq!(detect_arm_width(&image), ArmWidthDetection::Classic);
+    }
+
 }
