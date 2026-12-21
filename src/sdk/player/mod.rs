@@ -106,7 +106,7 @@ impl PlayerSdk {
         let update_ptr = api.method_pointer(api.method_from_name(player_cls, "Update", 0)?)?;
 
         let synch_cls = game_cls("", "PlayerSynchStream");
-        let stream_cls = game_cls("", "丙丁丗丛丄丙丒七东");
+        let stream_cls = game_cls("", "丛不丞丟丙丗且丗下");
         let hb_cls = game_cls("PGCompany.Gui", "HealthBarByMeshRenderer");
         let skin_cls = game_cls("", "SkinName");
         let gui_cls = game_cls("", "InGameGUI");
@@ -130,14 +130,14 @@ impl PlayerSdk {
             synch_serialize_ptr: method_ptr(synch_cls, "OnPhotonSerializeView", 2),
             synch_player_off: field(synch_cls, "playerMovec"),
             synch_transform_off: field(synch_cls, "上专七万丂丅丑七丙"),
-            stream_writing_off: field(stream_cls, "丝世丈丁丕丞丅七七"),
+            stream_writing_off: field(stream_cls, "丙七七丛丏下丟丙丏"),
             bullet_mask_method: api.method_from_name(player_cls, "下丝丁丐丂下丛东万", 0),
             pending_rockets_off: api.field_offset(player_cls, "丞世丒丆上与东丘丞"),
             is_immortal_method: api.method_from_name(player_cls, "业不丏丞丟丑不万丁", 0),
-            temp_invuln_off: api.field_offset(player_cls, "丟业丒丗下且丂丐不"),
+            temp_invuln_off: api.field_offset(player_cls, "丈三丙世丟丄丈专丏"),
             gui_instance_field: gui_cls.and_then(|c| api.field_from_name(c, "丟丑丒且三丁业丞丕")),
             weapon_manager_field: weapon_mgr_cls
-                .and_then(|c| api.field_from_name(c, "丄丆丅丒丝丌业丌丕")),
+                .and_then(|c| api.field_from_name(c, "丂七丂专丆丅丅丝丆")),
             weapon_manager_player_off: field(weapon_mgr_cls, "myPlayerMoveC"),
             fire_button_type: button_cls
                 .and_then(|c| api.reflection_type(c))
@@ -215,7 +215,13 @@ impl PlayerSdk {
             damageable_is_dead: method(dmg_cls, "IsDead", 0),
             damageable_is_enemy_to: method(dmg_cls, "IsEnemyTo", 1),
             damageable_get_max_health: method(dmg_cls, "get_maxHealth", 0),
-            damageable_absorption_scale: method(dmg_cls, "丟丌丐东丘丒且丛丁", 3),
+            damageable_absorption_scale: dmg_cls.and_then(|c| {
+                api.method_with_signature(
+                    c,
+                    "下万上丗丘丆丟世专",
+                    &["System.Single", "丟下丆三丈三丞丆三", "System.Boolean"],
+                )
+            }),
         };
         sdk.record_bindings();
         Some(sdk)

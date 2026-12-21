@@ -22,7 +22,7 @@ pub struct WeaponSdk {
     rocket_weapon_off: Option<usize>,
     rocket_owner_off: Option<usize>,
     rocket_pending_force_off: Option<usize>,
-    rocket_get_rigidbody: Option<Method>,
+    rocket_rigidbody_off: Option<usize>,
     rocket_settings_get_force: Option<Method>,
     rocket_start_force_off: Option<usize>,
     rocket_use_gravity_off: Option<usize>,
@@ -113,20 +113,23 @@ impl WeaponSdk {
             .and_then(|m| api.method_pointer(m));
         let rocket_settings_off =
             rocket_cls.and_then(|c| api.field_offset_by_type(c, "RocketSettings"));
-        let rocket_owner_off = rocket_cls
-            .and_then(|c| api.field_offset(c, "东丕丝万业丂丆丁丈"))
-            .or_else(|| rocket_cls.and_then(|c| api.field_offset_by_type(c, "Player_move_c")));
+        let rocket_owner_off =
+            rocket_cls.and_then(|c| api.field_offset(c, "与不丏且丞丗七丌不"));
         let rocket_pending_force_off =
             rocket_cls.and_then(|c| api.field_offset(c, "下丄专下丐丂东丅下"));
-        let rocket_get_rigidbody =
-            rocket_cls.and_then(|c| api.method_from_name(c, "东丘丟丐万丘丁下东", 0));
+        let rocket_rigidbody_off =
+            rocket_cls.and_then(|c| api.field_offset(c, "丈丝专丁丘丝上且七"));
 
         let settings_cls = api.class_from_name(game_image, "", "RocketSettings");
         let rocket_settings_get_force =
             settings_cls.and_then(|c| api.method_from_name(c, "不丌丝丌专丏三一丐", 0));
         let rocket_start_force_off = settings_cls.and_then(|c| api.field_offset(c, "startForce"));
         let rocket_use_gravity_off = settings_cls.and_then(|c| api.field_offset(c, "useGravity"));
-        let weapon_get_damage = api.method_from_name(cls, "丕丝万丙丈丘丞丏丈", 3);
+        let weapon_get_damage = api.method_with_signature(
+            cls,
+            "专丑丑丞丗丑七丈丐",
+            &["System.Single", "System.Single", "System.Boolean"],
+        );
 
         let sdk = Self {
             wallbang: wallbang::WallbangBindings::resolve(api, cls),
@@ -155,7 +158,7 @@ impl WeaponSdk {
                 .and_then(|cls| api.field_offset_by_type(cls, "WeaponSounds")),
             rocket_owner_off,
             rocket_pending_force_off,
-            rocket_get_rigidbody,
+            rocket_rigidbody_off,
             rocket_settings_get_force,
             rocket_start_force_off,
             rocket_use_gravity_off,
@@ -178,7 +181,7 @@ impl WeaponSdk {
             recoil_coeff_zoom: off("recoilCoeffZoom"),
             charge_time: off("chargeTime"),
             is_charging: off("isCharging"),
-            all_renderers: api.method_from_name(cls, "世丂七丒丄不丄丛三", 0),
+            all_renderers: api.method_with_signature(cls, "一丝丏业丛不丛不丙", &[]),
             slowdown_charge_time: off("SlowdownChargeTime"),
             is_unlimited_ammo: off("isUnlimitedAmmo"),
             ammo_in_clip: off("ammoInClip"),

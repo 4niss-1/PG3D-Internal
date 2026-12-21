@@ -10,7 +10,7 @@ impl PlayerSdk {
                     && self.control_off.is_some()
                     && self.camera_off.is_some(),
                 self.bullet_mask_method.is_some(),
-                self.is_immortal_method.is_some() && self.temp_invuln_off.is_some(),
+                self.temp_invuln_off.is_some(),
                 self.gui_instance_field.is_some()
                     && self.get_component.is_some()
                     && self.fire_button_type.is_some()

@@ -8,7 +8,7 @@ impl WeaponSdk {
                 self.weapon_get_damage.is_some(),
                 self.all_renderers.is_some(),
                 self.rocket_settings_get_force.is_some() && self.rocket_settings_off.is_some(),
-                self.rocket_get_rigidbody.is_some()
+                self.rocket_rigidbody_off.is_some()
                     && self.rocket_pending_force_off.is_some()
                     && self.rocket_owner_off.is_some(),
                 self.emission_ptrs
