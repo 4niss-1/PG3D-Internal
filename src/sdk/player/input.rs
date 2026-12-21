@@ -69,7 +69,13 @@ impl PlayerSdk {
         }
     }
 
-    pub fn set_view_rotation(&self, api: &Il2CppApi, control: Object, current: Quat, target: Quat) -> (bool, bool) {
+    pub fn set_view_rotation(
+        &self,
+        api: &Il2CppApi,
+        control: Object,
+        current: Quat,
+        target: Quat,
+    ) -> (bool, bool) {
         let (Some(offset), Some(rotate), Some(pitch)) =
             (self.camera_off, self.rotate_view, self.pitch_view)
         else {
