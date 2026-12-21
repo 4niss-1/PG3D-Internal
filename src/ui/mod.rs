@@ -8,6 +8,10 @@ use crate::config;
 use crate::skin_library::SkinLibrary;
 
 pub fn setup_style(ctx: &mut Context) {
+    // Keep window movement on the title bar so dragging the 3D preview
+    // cannot accidentally drag the entire overlay window.
+    ctx.io_mut().config_windows_move_from_title_bar_only = true;
+
     let style = ctx.style_mut();
     style.window_rounding = 5.0;
     style.frame_rounding = 3.0;
