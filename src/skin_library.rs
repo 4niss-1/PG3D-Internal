@@ -439,13 +439,14 @@ impl SkinLibrary {
                 skipped += 1;
                 continue;
             }
+            let registry_name = maps.names.get(&registry_id).cloned();
             let id = if self.entries.iter().any(|entry| entry.id == registry_id) {
                 self.allocate_id()
             } else {
                 registry_id
             };
             let name = maps.names.get(&id).cloned()
-                .or_else(|| maps.names.get(&registry_id).cloned())
+                .or(registry_name)
                 .filter(|name| !name.trim().is_empty())
                 .unwrap_or_else(|| "Imported PG3D skin".to_owned());
             let file_name = format!("skin-{id}.png");
