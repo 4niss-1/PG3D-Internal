@@ -411,6 +411,72 @@ impl SkinLibrary {
         self.import_paths(paths);
     }
 
+    pub fn import_current_registry(&mut self) {
+        let maps = match read_registry_maps() {
+            Ok(maps) => maps,
+            Err(error) => {
+                self.status = format!("Could not read existing local PG3D skins: {error}");
+                return;
+            }
+        };
+
+        let mut imported = 0usize;
+        let mut skipped = 0usize;
+        for (registry_id, encoded) in maps.skins {
+            let source_png = match base64_decode(&encoded) {
+                Ok(bytes) => bytes,
+                Err(_) => {
+                    skipped += 1;
+                    continue;
+                }
+            };
+            if self.entries.iter().any(|entry| entry.source_png == source_png) {
+                skipped += 1;
+                continue;
+            }
+            let options = SkinProcessingOptions::preserve_source();
+            let Ok((preview, processed_png)) = prepare_skin(&source_png, &options) else {
+                skipped += 1;
+                continue;
+            };
+            let id = if self.entries.iter().any(|entry| entry.id == registry_id) {
+                self.allocate_id()
+            } else {
+                registry_id
+            };
+            let name = maps.names.get(&id).cloned()
+                .or_else(|| maps.names.get(&registry_id).cloned())
+                .filter(|name| !name.trim().is_empty())
+                .unwrap_or_else(|| "Imported PG3D skin".to_owned());
+            let file_name = format!("skin-{id}.png");
+            if fs::write(self.directory.join(&file_name), &source_png).is_err() {
+                skipped += 1;
+                continue;
+            }
+            self.entries.push(SkinEntry {
+                id,
+                name,
+                file_name,
+                source_png,
+                preview,
+                processed_png,
+                options,
+            });
+            imported += 1;
+        }
+
+        if imported > 0 {
+            self.selected = Some(self.entries.len() - 1);
+            self.rename_buffer = self.entries.last().map(|entry| entry.name.clone()).unwrap_or_default();
+            self.preview_revision = self.preview_revision.wrapping_add(1);
+            if let Err(error) = self.save_manifest() {
+                self.status = format!("Imported {imported} skin(s), but library metadata could not be saved: {error}");
+                return;
+            }
+        }
+        self.status = format!("Imported {imported} existing local PG3D skin(s); skipped {skipped} unsupported or duplicate entr(y/ies). No registry values were changed.");
+    }
+
     pub fn import_paths(&mut self, paths: Vec<PathBuf>) {
         let mut imported = 0usize;
         let mut failures = Vec::new();
@@ -787,10 +853,8 @@ fn paste_mirrored_limb_block(image: &mut RgbaImage, source: [u32; 2], destinatio
 
 fn select_arm_source(image: &mut RgbaImage) {
     let source = [32, 48];
-    let face_width = if limb_slot_is_4px(image, source) { 4 } else { 3 };
     clear_rect(image, [40, 16], [16, 16]);
     paste_mirrored_limb_block(image, source, [40, 16]);
-    let _ = face_width;
 }
 
 fn select_leg_source(image: &mut RgbaImage) {
@@ -863,6 +927,52 @@ fn json_registry_bytes<T: serde::Serialize>(value: &T) -> Result<Vec<u8>, String
     let mut bytes = serde_json::to_vec(value).map_err(|error| error.to_string())?;
     bytes.push(0);
     Ok(bytes)
+}
+
+fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
+    let mut output = Vec::with_capacity(input.len() * 3 / 4);
+    let mut accumulator = 0u32;
+    let mut bits = 0u8;
+    let mut padding_started = false;
+
+    for byte in input.bytes() {
+        if byte.is_ascii_whitespace() {
+            continue;
+        }
+        if byte == b'=' {
+            padding_started = true;
+            continue;
+        }
+        if padding_started {
+            return Err("base64 data after padding".to_owned());
+        }
+        let value = match byte {
+            b'A'..=b'Z' => byte - b'A',
+            b'a'..=b'z' => byte - b'a' + 26,
+            b'0'..=b'9' => byte - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return Err("invalid base64 character".to_owned()),
+        };
+        accumulator = (accumulator << 6) | value as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            output.push(((accumulator >> bits) & 0xff) as u8);
+        }
+    }
+    if bits == 6 || (bits > 0 && (accumulator & ((1u32 << bits) - 1)) != 0) {
+        return Err("invalid base64 length or padding".to_owned());
+    }
+    Ok(output)
+}
+
+fn safe_export_name(name: &str) -> String {
+    let cleaned: String = name.chars()
+        .map(|character| if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') { character } else { '_' })
+        .take(48)
+        .collect();
+    if cleaned.is_empty() { "skin".to_owned() } else { cleaned }
 }
 
 fn base64_encode(bytes: &[u8]) -> String {
