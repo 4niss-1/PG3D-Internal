@@ -68,6 +68,9 @@ pub struct SkinLibrary {
     status: String,
     apply_confirmation: bool,
     apply_preview: Option<ApplySummary>,
+    preview_yaw: f32,
+    preview_pitch: f32,
+    preview_zoom: f32,
 }
 
 impl Default for SkinLibrary {
@@ -88,6 +91,9 @@ impl SkinLibrary {
             status: "Ready. Import a 64x32 or 64x64 PNG skin.".to_owned(),
             apply_confirmation: false,
             apply_preview: None,
+            preview_yaw: 0.35,
+            preview_pitch: 0.12,
+            preview_zoom: 1.0,
         };
 
         if let Err(error) = fs::create_dir_all(&library.directory) {
@@ -172,18 +178,55 @@ impl SkinLibrary {
         if self.selected != Some(index) {
             self.selected = Some(index);
             self.rename_buffer = self.entries[index].name.clone();
-            self.preview_revision = self.preview_revision.wrapping_add(1);
+            self.reset_preview();
         }
+    }
+
+    pub fn preview_revision(&self) -> u64 {
+        self.preview_revision
     }
 
     pub fn preview_snapshot(&self) -> Option<(Vec<u8>, u32, u32, u64)> {
         let entry = self.selected.and_then(|index| self.entries.get(index))?;
+        let rendered = crate::skin_preview::render(
+            &entry.preview,
+            self.preview_yaw,
+            self.preview_pitch,
+            self.preview_zoom,
+        );
         Some((
-            entry.preview.as_raw().clone(),
-            entry.preview.width(),
-            entry.preview.height(),
+            rendered.as_raw().clone(),
+            rendered.width(),
+            rendered.height(),
             self.preview_revision,
         ))
+    }
+
+    pub fn rotate_preview(&mut self, delta_x: f32, delta_y: f32) {
+        if !delta_x.is_finite() || !delta_y.is_finite() {
+            return;
+        }
+        if delta_x.abs() < 0.01 && delta_y.abs() < 0.01 {
+            return;
+        }
+        self.preview_yaw = (self.preview_yaw + delta_x * 0.012).rem_euclid(std::f32::consts::TAU);
+        self.preview_pitch = (self.preview_pitch + delta_y * 0.010).clamp(-0.95, 0.95);
+        self.preview_revision = self.preview_revision.wrapping_add(1);
+    }
+
+    pub fn zoom_preview(&mut self, wheel_delta: f32) {
+        if !wheel_delta.is_finite() || wheel_delta.abs() < 0.01 {
+            return;
+        }
+        self.preview_zoom = (self.preview_zoom + wheel_delta * 0.08).clamp(0.72, 1.65);
+        self.preview_revision = self.preview_revision.wrapping_add(1);
+    }
+
+    pub fn reset_preview(&mut self) {
+        self.preview_yaw = 0.35;
+        self.preview_pitch = 0.12;
+        self.preview_zoom = 1.0;
+        self.preview_revision = self.preview_revision.wrapping_add(1);
     }
 
     pub fn pick_pngs(&mut self) {

@@ -1,4 +1,4 @@
-use hudhook::imgui::{Image, TextureId, Ui};
+use hudhook::imgui::{Image, MouseButton, TextureId, Ui};
 
 use crate::skin_library::{ApplySummary, SkinLibrary};
 
@@ -40,15 +40,29 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
 
     ui.same_line();
     ui.child_window("skin-preview")
-        .size([210.0, 170.0])
+        .size([210.0, 190.0])
         .border(true)
         .build(|| {
             ui.text("Texture preview");
             ui.separator();
             if let Some(texture) = preview_texture.filter(|_| skins.selected_index().is_some()) {
-                Image::new(texture, [192.0, 96.0]).build(ui);
+                Image::new(texture, [190.0, 153.5]).build(ui);
+                if ui.is_item_hovered() {
+                    if ui.is_mouse_dragging(MouseButton::Left) {
+                        let delta = ui.io().mouse_delta;
+                        skins.rotate_preview(delta[0], delta[1]);
+                    }
+                    let wheel = ui.io().mouse_wheel;
+                    if wheel.abs() > 0.01 {
+                        skins.zoom_preview(wheel);
+                    }
+                }
+                ui.text_disabled("Drag to rotate · Scroll to zoom");
+                if ui.button("Reset 3D view") {
+                    skins.reset_preview();
+                }
             } else {
-                ui.text_wrapped("Select an imported skin to preview its processed texture.");
+                ui.text_wrapped("Select an imported skin to preview its 3D model.");
             }
         });
 

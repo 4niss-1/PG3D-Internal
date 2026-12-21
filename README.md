@@ -30,6 +30,7 @@ The repository stays public (unarchived) so you can still fork, star, or use it 
 - **ESP**: Players, teammates, pets, turrets, raid towers, campaign/raid mobs and pickups. Each category has independent colors, boxes, names, health bars where available, distances, tracers and range limits.
 - **Automation**: Auto Respawn and Auto Play with mode selection, named maps for classic modes, and Random Mode + Map for Tournament. Match results and reward dialogs are handled before searching for another match.
 - **Misc**: Configurable hit sounds with volume and preview, scope sensitivity reduction override, watermark, saved configurations and DLL unload.
+- **Cosmetics**: Native PNG skin library, local persistence, classic 3D character preview with drag rotation and wheel zoom, and merge-aware local registry application.
 
 ## Controls
 

@@ -24,10 +24,10 @@ impl RenderLoop {
     }
 
     fn sync_preview(&mut self, render_context: &mut dyn RenderContext) {
-        let Some((pixels, width, height, revision)) = self.skins.preview_snapshot() else {
+        if self.skins.preview_revision() == self.preview_revision {
             return;
-        };
-        if revision == self.preview_revision {
+        }
+        let Some((pixels, width, height, revision)) = self.skins.preview_snapshot() else {
             return;
         }
 

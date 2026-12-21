@@ -6,6 +6,7 @@ mod hook;
 mod il2cpp;
 mod memory;
 mod skin_library;
+mod skin_preview;
 mod sdk;
 mod ui;
 mod unity;
