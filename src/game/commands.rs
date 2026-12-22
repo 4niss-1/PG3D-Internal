@@ -27,14 +27,14 @@ impl CustomSkinSyncRequest {
         }
         if self.name.trim().is_empty()
             || self.name.chars().count() > MAX_CUSTOM_SKIN_NAME_CHARS
-            || self.name.contains('\\0')
+            || self.name.contains('\0')
         {
             return Err("The selected skin name is empty, too long, or invalid.".to_owned());
         }
         if self.skin.is_empty()
             || self.skin.len() > MAX_CUSTOM_SKIN_DATA_BYTES
             || !self.skin.is_ascii()
-            || self.skin.contains('\\0')
+            || self.skin.contains('\0')
             || !self.skin.bytes().all(|byte| {
                 byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'=')
             })
