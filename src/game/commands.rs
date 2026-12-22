@@ -2,6 +2,7 @@
 use crate::core::multi_shot;
 use crate::game::prediction;
 use crate::unity::Vec3;
+use crate::sdk::custom_skin_request::CustomSkinSyncRequest;
 use parking_lot::{Mutex, RwLock};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -9,46 +10,6 @@ use std::time::{Duration, Instant};
 
 const SILENT_TTL: Duration = Duration::from_millis(120);
 const MAX_SUBFRAME_COMP_SECS: f32 = 0.05;
-const MAX_CUSTOM_SKIN_DATA_BYTES: usize = 24 * 1024 * 1024;
-const MAX_CUSTOM_SKIN_NAME_CHARS: usize = 64;
-
-#[derive(Debug, Clone)]
-pub struct CustomSkinSyncRequest {
-    pub id: i64,
-    pub name: String,
-    /// The existing base64-encoded PNG value from the game's local skin registry.
-    pub skin: String,
-}
-
-impl CustomSkinSyncRequest {
-    fn validate(&self) -> Result<(), String> {
-        if self.id <= 0 {
-            return Err("The selected skin has an invalid registry ID.".to_owned());
-        }
-        if self.name.trim().is_empty()
-            || self.name.chars().count() > MAX_CUSTOM_SKIN_NAME_CHARS
-            || self.name.contains('\0')
-        {
-            return Err("The selected skin name is empty, too long, or invalid.".to_owned());
-        }
-        if self.skin.is_empty()
-            || self.skin.len() > MAX_CUSTOM_SKIN_DATA_BYTES
-            || !self.skin.is_ascii()
-            || self.skin.contains('\0')
-            || !self
-                .skin
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))
-        {
-            return Err(
-                "The selected skin data is empty or is not a supported base64 PNG value."
-                    .to_owned(),
-            );
-        }
-        Ok(())
-    }
-}
-
 #[derive(Default)]
 struct CustomSkinSyncQueue {
     pending: Option<CustomSkinSyncRequest>,
@@ -253,55 +214,3 @@ pub fn wallbang_available() -> bool {
     WALLBANG_AVAILABLE.load(std::sync::atomic::Ordering::Acquire)
 }
 
-#[cfg(test)]
-mod custom_skin_sync_request_tests {
-    use super::CustomSkinSyncRequest;
-
-    fn valid_request() -> CustomSkinSyncRequest {
-        CustomSkinSyncRequest {
-            id: 638_000_000_000_000_000,
-            name: "Local test skin".to_owned(),
-            skin: "iVBORw0KGgo=".to_owned(),
-        }
-    }
-
-    #[test]
-    fn accepts_a_well_formed_single_skin_request() {
-        assert!(valid_request().validate().is_ok());
-    }
-
-    #[test]
-    fn rejects_non_positive_skin_ids() {
-        let mut request = valid_request();
-        request.id = 0;
-        assert!(request.validate().is_err());
-    }
-
-    #[test]
-    fn rejects_empty_or_oversized_names() {
-        let mut request = valid_request();
-        request.name = "   ".to_owned();
-        assert!(request.validate().is_err());
-
-        request.name = "x".repeat(65);
-        assert!(request.validate().is_err());
-    }
-
-    #[test]
-    fn rejects_non_base64_skin_payloads() {
-        let mut request = valid_request();
-        request.skin = "not base64!".to_owned();
-        assert!(request.validate().is_err());
-    }
-
-    #[test]
-    fn rejects_nul_terminated_payloads() {
-        let mut request = valid_request();
-        request.name.push('\0');
-        assert!(request.validate().is_err());
-
-        request = valid_request();
-        request.skin.push('\0');
-        assert!(request.validate().is_err());
-    }
-}
