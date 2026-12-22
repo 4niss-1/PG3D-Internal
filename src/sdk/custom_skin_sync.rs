@@ -16,10 +16,10 @@ unsafe impl Sync for CustomSkinSyncSdk {}
 
 impl CustomSkinSyncSdk {
     pub fn resolve(api: &Il2CppApi, game_image: Image) -> Option<Self> {
-        let Some(updater) = api.class_from_name(game_image, "Progress", "万丐丆丈丝丈丗专丅") else {
+        let Some(updater) = api.class_from_name(game_image, "Progress", "万丐丆丈丝丈丗专丅")
+        else {
             crate::core::diagnostics::record_event(|| {
-                "[sdk.custom_skin_sync] binding missing: Progress.万丐丆丈丝丈丗专丅 class"
-                    .into()
+                "[sdk.custom_skin_sync] binding missing: Progress.万丐丆丈丝丈丗专丅 class".into()
             });
             return None;
         };
@@ -28,8 +28,7 @@ impl CustomSkinSyncSdk {
             api.method_with_signature(updater, "get_三丄丌丛丏丅与丗丏", &[])
         else {
             crate::core::diagnostics::record_event(|| {
-                "[sdk.custom_skin_sync] binding missing: zero-argument Instance getter"
-                    .into()
+                "[sdk.custom_skin_sync] binding missing: zero-argument Instance getter".into()
             });
             return None;
         };
@@ -38,8 +37,7 @@ impl CustomSkinSyncSdk {
             api.method_with_signature(updater, "get_丘丆且丝丙丛丗七丙", &[])
         else {
             crate::core::diagnostics::record_event(|| {
-                "[sdk.custom_skin_sync] binding missing: zero-argument progress-ready getter"
-                    .into()
+                "[sdk.custom_skin_sync] binding missing: zero-argument progress-ready getter".into()
             });
             return None;
         };
