@@ -27,7 +27,7 @@ Baseline: original upstream `main` at [`9320bc35`](https://github.com/theremila/
 - Added a documented native Windows x64 MSVC build path alongside the existing Linux cross-build workflow.
 - Added a PowerShell helper for the native Windows workflow.
 - Expanded setup and porting documentation for native Windows and Linux/Proton use.
-- Kept Lancet as a separate, external injector. No Lancet executable or injector binary is included in this project or its releases.
+- Kept Lancet as an optional external injector for the repository helper workflow. On Windows, users can use any compatible 64-bit injector that supports LoadLibraryA; no injector executable is included in this project's releases.
 
 ### SDK maintenance and diagnostics
 

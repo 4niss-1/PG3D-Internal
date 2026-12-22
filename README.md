@@ -51,39 +51,22 @@ The skin-atlas processing work is adapted from and credited to [mof-22/PG3D_skin
 
 ## Get started
 
-The project always produces a **Windows x64 DLL**. On Linux, the game still runs as a Windows process under Proton; use the Linux build of the external injector, not a Linux `.so`.
+PG3D-Internal is a **Windows x64 DLL**. On Windows, you can use it with any injector that supports **LoadLibraryA injection into 64-bit processes**. Lancet is optional; it is only needed when using this repository's helper scripts.
 
-### Use a prebuilt DLL
+### Download and inject
 
-1. Open the [GitHub Releases page](https://github.com/4niss-1/PG3D-Internal/releases) and choose the release you intend to use. The current `v0.1.0` is marked as a pre-release.
-2. Clone the matching source tag so the helper scripts match the DLL version:
+1. Open the [GitHub Releases page](https://github.com/4niss-1/PG3D-Internal/releases).
+2. Download `pg3d_internal.dll` from the release you want to use.
+3. Start Pixel Gun 3D.
+4. In your injector, select the running **64-bit** `Pixel Gun 3D.exe` process, choose **LoadLibraryA** as the injection method, select `pg3d_internal.dll`, and inject it.
 
-   ~~~sh
-   git clone --branch v0.1.0 --depth 1 https://github.com/4niss-1/PG3D-Internal.git
-   cd PG3D-Internal
-   ~~~
+That's all that is required on Windows. You do not need to clone this repository, install Rust, download Lancet, or use the helper scripts when using another compatible injector. Injectors that only support manual mapping are not compatible with this documented loading method.
 
-3. Download `pg3d_internal.dll` and `SHA256SUMS.txt` from that same release and place both files in the repository root, beside `inject.ps1` and `inject.sh`.
-4. Verify the checksum before using the DLL:
+The `SHA256SUMS.txt` file is available as an optional integrity check alongside the DLL. It is not required for injection.
 
-   **Linux**
-   ~~~sh
-   sha256sum -c SHA256SUMS.txt
-   ~~~
+On Linux / Steam Proton, use an injector that explicitly supports Windows DLL injection into Proton/Wine processes and the 64-bit target. [Lancet](https://github.com/theremila/Lancet) is the supported route for the repository's Linux helper; see the [installation guide](docs/installation.md#linux--steam-proton).
 
-   **Windows PowerShell**
-   ~~~powershell
-   $expected = (Get-Content .\SHA256SUMS.txt -Raw) -replace '\s.*$', ''
-   $actual = (Get-FileHash .\pg3d_internal.dll -Algorithm SHA256).Hash.ToLowerInvariant()
-   if ($actual -ne $expected) { throw "SHA-256 mismatch" }
-   "SHA-256 verified."
-   ~~~
-
-5. Build or obtain the correct host version of [Lancet](https://github.com/theremila/Lancet), then follow the [installation guide](docs/installation.md) to inject the DLL.
-
-Both helper scripts prefer a DLL in the repository root and fall back to the local Cargo build output. Lancet is a separate dependency: it is not bundled with this project or its releases.
-
-### Build the DLL yourself
+### Optional: build the DLL yourself
 
 Builds are available directly on Windows or by cross-compiling from Linux:
 
@@ -100,7 +83,7 @@ cargo install cargo-xwin
 cargo xwin build --locked --release --target x86_64-pc-windows-msvc
 ~~~
 
-The DLL is written to `target/x86_64-pc-windows-msvc/release/pg3d_internal.dll`. See the [installation guide](docs/installation.md) for prerequisites, injector setup, and how the helper scripts choose between downloaded and locally built DLLs.
+The DLL is written to `target/x86_64-pc-windows-msvc/release/pg3d_internal.dll`. See the [installation guide](docs/installation.md) for build prerequisites and the optional Lancet helper workflow.
 
 ## Controls
 
@@ -164,7 +147,7 @@ The tag must point to a commit reachable from `main`. The workflow builds the ex
 
 ## Documentation
 
-- [Installation guide](docs/installation.md) — Prebuilt DLL, native builds, Lancet setup, injection, and troubleshooting.
+- [Installation guide](docs/installation.md) — Injector requirements, direct DLL installation, optional builds, Lancet helpers, and troubleshooting.
 - [Architecture](docs/architecture.md) — Module ownership, threading, resource lifetime, tests, and SDK references.
 - [SDK porting guide](docs/porting.md) — Metadata setup, binding evidence, and game-version updates.
 - [Auto Play UI flow](docs/ui-flow.md) — Game menu and reward-flow notes.
