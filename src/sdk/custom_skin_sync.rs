@@ -16,21 +16,71 @@ unsafe impl Sync for CustomSkinSyncSdk {}
 
 impl CustomSkinSyncSdk {
     pub fn resolve(api: &Il2CppApi, game_image: Image) -> Option<Self> {
-        let updater = api.class_from_name(game_image, "Progress", "万丐丆丈丝丈丗专丅")?;
-        let instance_getter = api.method_with_signature(updater, "get_三丄丌丛丏丅与丗丏", &[])?;
-        let initialized_getter =
-            api.method_with_signature(updater, "get_丘丆且丝丙丛丗七丙", &[])?;
-        let update_custom_skin = api.unique_method_with_signature(
+        let Some(updater) = api.class_from_name(game_image, "Progress", "万丐丆丈丝丈丗专丅") else {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding missing: Progress.万丐丆丈丝丈丗专丅 class"
+                    .into()
+            });
+            return None;
+        };
+
+        let Some(instance_getter) =
+            api.method_with_signature(updater, "get_三丄丌丛丏丅与丗丏", &[])
+        else {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding missing: zero-argument Instance getter"
+                    .into()
+            });
+            return None;
+        };
+
+        let Some(initialized_getter) =
+            api.method_with_signature(updater, "get_丘丆且丝丙丛丗七丙", &[])
+        else {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding missing: zero-argument progress-ready getter"
+                    .into()
+            });
+            return None;
+        };
+
+        let Some(update_custom_skin) = api.unique_method_with_signature(
             updater,
             &["System.Int64", "System.String", "System.String"],
-        )?;
-
-        if api.method_is_static(instance_getter) != Some(true)
-            || api.method_is_static(initialized_getter) != Some(false)
-            || api.method_is_static(update_custom_skin) != Some(false)
-        {
+        ) else {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding missing: unique updater overload with (System.Int64, System.String, System.String); no match or ambiguous overload"
+                    .into()
+            });
             return None;
+        };
+
+        for (label, method, expected_static) in [
+            ("Instance getter", instance_getter, true),
+            ("progress-ready getter", initialized_getter, false),
+            ("custom-skin updater", update_custom_skin, false),
+        ] {
+            let Some(actual_static) = api.method_is_static(method) else {
+                crate::core::diagnostics::record_event(|| {
+                    format!(
+                        "[sdk.custom_skin_sync] binding validation failed: could not read static flag for {label}"
+                    )
+                });
+                return None;
+            };
+            if actual_static != expected_static {
+                crate::core::diagnostics::record_event(|| {
+                    format!(
+                        "[sdk.custom_skin_sync] binding validation failed: {label} static={actual_static}, expected static={expected_static}"
+                    )
+                });
+                return None;
+            }
         }
+
+        crate::core::diagnostics::record_event(|| {
+            "[sdk.custom_skin_sync] all ProgressUpdater bindings resolved".into()
+        });
 
         Some(Self {
             instance_getter,
