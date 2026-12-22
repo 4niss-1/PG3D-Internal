@@ -376,7 +376,7 @@ impl SkinLibrary {
             }
         };
         let dimensions = match image::load_from_memory_with_format(&skin_bytes, ImageFormat::Png) {
-            Ok(image) => image.dimensions(),
+            Ok(image) => (image.width(), image.height()),
             Err(error) => {
                 self.status = format!("The local registry entry is not a valid PNG skin: {error}");
                 return;
