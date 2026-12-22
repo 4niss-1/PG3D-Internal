@@ -333,6 +333,82 @@ impl SkinLibrary {
         };
     }
 
+    /// Queue the selected skin's exact current registry payload for the game's
+    /// own cloud-progress updater. No pixels, registry entries, or local files are changed.
+    pub fn queue_selected_cloud_sync(&mut self) {
+        let Some(index) = self.selected else {
+            self.status = "Select a skin before syncing it to the cloud.".to_owned();
+            return;
+        };
+        let Some(entry) = self.entries.get(index) else {
+            self.status = "The selected skin is no longer available.".to_owned();
+            return;
+        };
+        let registry_id = entry.id.clone();
+        let fallback_name = entry.name.clone();
+
+        let id = match registry_id.parse::<i64>() {
+            Ok(id) if id > 0 => id,
+            _ => {
+                self.status = "The selected skin has an invalid local registry ID.".to_owned();
+                return;
+            }
+        };
+
+        let maps = match read_registry_maps() {
+            Ok(maps) => maps,
+            Err(error) => {
+                self.status = format!("Could not inspect the local PG3D registry: {error}");
+                return;
+            }
+        };
+        let Some(encoded_skin) = maps.skins.get(&registry_id).cloned() else {
+            self.status = "This library entry is not currently present in the game's local skin registry. Import the existing local PG3D skin or apply the collection first.".to_owned();
+            return;
+        };
+
+        // Validate the stored value but pass the original base64 string through unchanged.
+        let skin_bytes = match base64_decode(&encoded_skin) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                self.status = format!("The local registry skin data is invalid: {error}");
+                return;
+            }
+        };
+        let dimensions = match image::load_from_memory_with_format(&skin_bytes, ImageFormat::Png) {
+            Ok(image) => image.dimensions(),
+            Err(error) => {
+                self.status = format!("The local registry entry is not a valid PNG skin: {error}");
+                return;
+            }
+        };
+        if !matches!(dimensions, (64, 32) | (64, 64)) {
+            self.status = format!(
+                "The local registry skin has unsupported dimensions {}x{}.",
+                dimensions.0, dimensions.1
+            );
+            return;
+        }
+
+        let name = maps
+            .names
+            .get(&registry_id)
+            .filter(|name| !name.trim().is_empty())
+            .cloned()
+            .unwrap_or(fallback_name);
+        let request = crate::game::commands::CustomSkinSyncRequest {
+            id,
+            name,
+            skin: encoded_skin,
+        };
+        match crate::game::commands::queue_custom_skin_sync(request) {
+            Ok(()) => {
+                self.status = "Cloud sync queued for the selected local skin. Its texture and local registry entry were not modified.".to_owned();
+            }
+            Err(error) => self.status = format!("Could not queue cloud sync: {error}"),
+        }
+    }
+
     pub fn status(&self) -> &str {
         &self.status
     }
