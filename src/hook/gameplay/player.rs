@@ -18,7 +18,7 @@ pub(super) fn tick_custom_skin_sync(h: &HookState, api: &Il2CppApi, sdk: &Pg3dSd
 
     let status = match result {
         Ok(()) => format!(
-            "Submitted '{}' to the game's custom-skin progress queue. Server acceptance is asynchronous; check the skin's cloud icon after progress sync completes.",
+            "The game's custom-skin progress call completed for '{}'. It may no-op when cached values already match; check the cloud icon after progress sync completes.",
             request.name
         ),
         Err(error) => format!("Custom-skin cloud sync failed: {error}"),
