@@ -40,6 +40,7 @@ type FnClassGetType = unsafe extern "C" fn(Class) -> Il2CppType;
 type FnTypeGetObject = unsafe extern "C" fn(Il2CppType) -> Object;
 type FnClassValueSize = unsafe extern "C" fn(Class, *mut u32) -> i32;
 type FnFree = unsafe extern "C" fn(*mut c_void);
+type FnStringNew = unsafe extern "C" fn(*const i8) -> Object;
 
 pub struct Il2CppApi {
     domain_get: FnDomainGet,
@@ -66,6 +67,7 @@ pub struct Il2CppApi {
     type_get_object: Option<FnTypeGetObject>,
     class_value_size: Option<FnClassValueSize>,
     free: Option<FnFree>,
+    string_new: Option<FnStringNew>,
 }
 
 impl Il2CppApi {
@@ -126,7 +128,16 @@ impl Il2CppApi {
             type_get_object: opt_sym!("il2cpp_type_get_object", FnTypeGetObject),
             class_value_size: opt_sym!("il2cpp_class_value_size", FnClassValueSize),
             free: opt_sym!("il2cpp_free", FnFree),
+            string_new: opt_sym!("il2cpp_string_new", FnStringNew),
         })
+    }
+
+    /// Allocate a managed System.String using the runtime's UTF-8 string constructor.
+    pub fn new_string(&self, value: &str) -> Option<Object> {
+        let value = CString::new(value).ok()?;
+        let create = self.string_new?;
+        let object = unsafe { create(value.as_ptr()) };
+        (!object.is_null()).then_some(object)
     }
 
     pub fn field_from_name(&self, class: Class, name: &str) -> Option<Field> {
