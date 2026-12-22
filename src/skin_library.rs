@@ -396,7 +396,7 @@ impl SkinLibrary {
             .filter(|name| !name.trim().is_empty())
             .cloned()
             .unwrap_or(fallback_name);
-        let request = crate::game::commands::CustomSkinSyncRequest {
+        let request = crate::sdk::custom_skin_request::CustomSkinSyncRequest {
             id,
             name,
             skin: encoded_skin,
