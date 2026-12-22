@@ -62,7 +62,7 @@ The skin-atlas processing work is adapted from and credited to [mof-22/PG3D_skin
 
 Precompiled Windows x64 DLLs are published on the [GitHub Releases page](https://github.com/4niss-1/PG3D-Internal/releases) only when a release is intentionally prepared. Ordinary commits and development builds do not publish releases.
 
-To prepare a release, push a version tag reachable from `main` (for example, `v1.0.0`), open **Actions → Manual Windows x64 release**, choose **Run workflow** on `main`, and enter that tag. The workflow tests and builds that exact tagged source, then creates an unpublished draft release. Review the notes and attached files in **Releases** before publishing the draft.
+To prepare a release, push a version tag reachable from `main` (for example, `v0.1.0`), open **Actions → Manual Windows x64 release**, choose **Run workflow** on `main`, and enter that tag. The workflow tests and builds that exact tagged source, then creates an unpublished draft release. Review the notes and attached files in **Releases** before publishing the draft.
 
 Download `pg3d_internal.dll` and `SHA256SUMS.txt` as separate files. There is no ZIP archive or configuration bundle. Verify the DLL against the SHA-256 value in `SHA256SUMS.txt` before using it:
 
