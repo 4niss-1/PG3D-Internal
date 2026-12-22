@@ -8,8 +8,7 @@ mod visuals;
 mod weapon;
 
 pub use aim::{
-    AimConfig, AimKey, AimMode, AimProfile, HitboxKind, HitboxWeights, ResolvedAim,
-    WeaponCategory,
+    AimConfig, AimKey, AimMode, AimProfile, HitboxKind, HitboxWeights, ResolvedAim, WeaponCategory,
 };
 pub use anti_aim::{AntiAimConfig, AntiAimPitch, AntiAimYaw};
 pub use esp::{EspConfig, EspGroup};
