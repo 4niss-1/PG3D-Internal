@@ -16,7 +16,7 @@ pub type Field = *mut c_void;
 pub type Method = *mut c_void;
 pub type Object = *mut c_void;
 pub type Il2CppType = *const c_void;
-pub type GcHandle = u32;
+pub type GcHandle = *mut c_void;
 
 type FnDomainGet = unsafe extern "C" fn() -> Domain;
 type FnThreadAttach = unsafe extern "C" fn(Domain) -> *mut c_void;
@@ -176,7 +176,7 @@ impl Il2CppApi {
             return None;
         }
         let handle = unsafe { (self.gc_new)(object, false) };
-        if handle == 0 { None } else { Some(handle) }
+        if handle.is_null() { None } else { Some(handle) }
     }
     pub fn retained_object(&self, handle: GcHandle) -> Option<Object> {
         let object = unsafe { (self.gc_target)(handle) };
