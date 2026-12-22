@@ -2,7 +2,14 @@ use super::*;
 use crate::game::prediction;
 
 pub(super) fn begin_silent_cam(h: &HookState) -> Option<(Object, Quat)> {
-    let silent = commands::silent_target()?;
+    begin_silent_cam_for_target(h, commands::silent_target())
+}
+
+pub(super) fn begin_silent_cam_for_target(
+    h: &HookState,
+    silent: Option<commands::SilentTarget>,
+) -> Option<(Object, Quat)> {
+    let silent = silent?;
     let target = silent.live_target()?;
     let (api, sdk) = (h.runtime.api()?, h.runtime.sdk()?);
     let cam = sdk.camera.main_camera(api)?;

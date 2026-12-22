@@ -173,7 +173,10 @@ pub use install::{ensure_installed, uninstall};
 use movement::detour_character_move;
 use player::{detour_player_fixed_update, detour_player_update, detour_shoot_rocket};
 use raycasts::{detour_raycast, detour_raycast_all, detour_raycast_non_alloc};
-use targets::{aim_rocket_at_silent_target, auto_fire_active, begin_silent_cam, end_silent_cam};
+use targets::{
+    aim_rocket_at_silent_target, auto_fire_active, begin_silent_cam, begin_silent_cam_for_target,
+    end_silent_cam,
+};
 use visuals::{
     detour_animation_fps_mode, detour_animation_late, detour_animation_tps_mode,
     detour_hitmarker_2, detour_hitmarker_3, detour_pre_cull, detour_set_fov, detour_skin_late,

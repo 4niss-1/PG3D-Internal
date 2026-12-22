@@ -15,7 +15,9 @@ mod core {
 }
 #[path = "../../src/config/aim/mod.rs"]
 mod aim;
-pub use aim::{AimConfig, AimKey, AimMode, AimProfile, HitboxKind, ResolvedAim, WeaponCategory};
+pub use aim::{
+    AimConfig, AimKey, AimMode, AimProfile, HitboxKind, HitboxWeights, ResolvedAim, WeaponCategory,
+};
 #[path = "../../src/config/anti_aim.rs"]
 mod anti_aim;
 #[cfg(test)]

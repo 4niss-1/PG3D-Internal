@@ -142,10 +142,42 @@ impl HitboxMask {
             }
         }
         if parts.is_empty() {
-            "Head".to_owned()
+            "None".to_owned()
         } else {
             parts.join(", ")
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HitboxWeights {
+    pub head: u32,
+    pub chest: u32,
+    pub stomach: u32,
+    pub legs: u32,
+}
+
+impl Default for HitboxWeights {
+    fn default() -> Self {
+        Self {
+            head: 2,
+            chest: 80,
+            stomach: 10,
+            legs: 8,
+        }
+    }
+}
+
+impl HitboxWeights {
+    pub const fn weight(&self, kind: HitboxKind) -> u32 {
+        let value = match kind {
+            HitboxKind::Head => self.head,
+            HitboxKind::Chest => self.chest,
+            HitboxKind::Stomach => self.stomach,
+            HitboxKind::Legs => self.legs,
+        };
+        if value > 100 { 100 } else { value }
     }
 }
 

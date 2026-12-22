@@ -11,6 +11,10 @@ mod raycast;
 
 #[path = "../../src/features/aim/geometry.rs"]
 mod geometry;
+#[path = "../../src/features/aim/hitbox_selection.rs"]
+mod hitbox_selection;
+#[path = "hitbox_selection.rs"]
+mod hitbox_selection_tests;
 
 #[path = "../../src/core/multi_shot.rs"]
 mod multi_shot;

@@ -1,4 +1,4 @@
-use super::{AimKey, AimMode, HitboxMask};
+use super::{AimKey, AimMode, HitboxMask, HitboxWeights};
 use serde::{Deserialize, Serialize};
 
 /// Per-weapon Aim settings shared between Global and weapon category overrides.
@@ -12,6 +12,7 @@ pub struct AimProfile {
     pub fov: f32,
     pub speed: f32,
     pub hitboxes: HitboxMask,
+    pub hitbox_weights: HitboxWeights,
     pub key: AimKey,
     pub vis_check: bool,
     pub min_damage: f32,
@@ -31,6 +32,7 @@ impl Default for AimProfile {
             fov: 20.0,
             speed: 25.0,
             hitboxes: HitboxMask::default(),
+            hitbox_weights: HitboxWeights::default(),
             key: AimKey::Rmb,
             vis_check: true,
             min_damage: 20.0,

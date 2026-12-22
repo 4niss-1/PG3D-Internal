@@ -2,7 +2,7 @@ mod profile;
 mod types;
 pub use profile::AimProfile;
 use serde::{Deserialize, Serialize};
-pub use types::{AimKey, AimMode, HitboxKind, HitboxMask, WeaponCategory};
+pub use types::{AimKey, AimMode, HitboxKind, HitboxMask, HitboxWeights, WeaponCategory};
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 #[serde(default)]

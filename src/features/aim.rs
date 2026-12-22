@@ -1,4 +1,5 @@
 mod geometry;
+mod hitbox_selection;
 use geometry::{angle_between_deg, angular_fov_to_screen_radius};
 
 use std::time::Duration;
@@ -8,7 +9,7 @@ use hudhook::windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VK_LBUTTON, VK_LMENU, VK_LSHIFT, VK_RBUTTON,
 };
 
-use crate::config::{AimKey, Config, HitboxKind};
+use crate::config::{AimKey, Config, HitboxKind, HitboxWeights};
 use crate::core::constants::colors;
 use crate::core::damage::{RageScore, accepts_rage_hit};
 use crate::game::commands::{self, AimPoint, SilentTarget};
@@ -36,6 +37,26 @@ impl AimCandidate {
                 || (self.score.hitbox_rank == other.score.hitbox_rank
                     && self.score.angle_deg < other.score.angle_deg)
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PlayerCandidates {
+    representative: AimCandidate,
+    hitboxes: [Option<AimCandidate>; 4],
+}
+
+impl PlayerCandidates {
+    fn is_better_than(&self, other: &Self, is_rage: bool) -> bool {
+        self.representative
+            .is_better_than(&other.representative, is_rage)
+    }
+
+    fn choose_weighted(&self, weights: HitboxWeights) -> Option<AimCandidate> {
+        let eligible = std::array::from_fn(|index| self.hitboxes[index].is_some());
+        let weight_values = std::array::from_fn(|index| weights.weight(HitboxKind::ALL[index]));
+        let index = hitbox_selection::choose_weighted(weight_values, eligible)?;
+        self.hitboxes[index]
     }
 }
 
@@ -132,8 +153,8 @@ impl Aimbot {
         let is_rage = aim.is_rage();
         let vis_check = aim.effective_vis_check();
         let max_fov = aim.fov.clamp(1.0, 180.0);
-        let mut best: Option<AimCandidate> = None;
-        let mut second_best: Option<AimCandidate> = None;
+        let mut best: Option<PlayerCandidates> = None;
+        let mut second_best: Option<PlayerCandidates> = None;
         let mut eligible_candidates = 0usize;
 
         for player in &snap.players {
@@ -154,6 +175,12 @@ impl Aimbot {
             let min_damage = crate::core::damage::effective_min_damage(
                 aim.min_damage,
                 std::array::from_fn(|index| {
+                    let kind = HitboxKind::ALL[index];
+                    if !aim.hitboxes.is_enabled(kind)
+                        || (is_silent && aim.hitbox_weights.weight(kind) == 0)
+                    {
+                        return None;
+                    }
                     player.hitboxes[index]?;
                     snap.weapon_damage.estimate(
                         player.kind == crate::core::target_kind::TargetKind::Player
@@ -164,8 +191,14 @@ impl Aimbot {
             );
 
             let mut entity_best: Option<AimCandidate> = None;
+            let mut entity_hitboxes = [None; 4];
             for kind in HitboxKind::ALL {
                 let rank = kind.index();
+                if !aim.hitboxes.is_enabled(kind)
+                    || (is_silent && aim.hitbox_weights.weight(kind) == 0)
+                {
+                    continue;
+                }
                 let Some(sample) = player.hitboxes[rank] else {
                     continue;
                 };
@@ -229,22 +262,27 @@ impl Aimbot {
                         }),
                     ),
                 };
+                entity_hitboxes[rank] = Some(candidate);
                 if entity_best.is_none_or(|prev| candidate.is_better_than(&prev, is_rage)) {
                     entity_best = Some(candidate);
                 }
-                if !is_rage {
+                if !is_silent {
                     break;
                 }
             }
 
-            let Some(candidate) = entity_best else {
+            let Some(representative) = entity_best else {
                 continue;
             };
-            if best.is_none_or(|prev| candidate.is_better_than(&prev, is_rage)) {
+            let candidates = PlayerCandidates {
+                representative,
+                hitboxes: entity_hitboxes,
+            };
+            if best.is_none_or(|prev| candidates.is_better_than(&prev, is_rage)) {
                 second_best = best;
-                best = Some(candidate);
-            } else if second_best.is_none_or(|prev| candidate.is_better_than(&prev, is_rage)) {
-                second_best = Some(candidate);
+                best = Some(candidates);
+            } else if second_best.is_none_or(|prev| candidates.is_better_than(&prev, is_rage)) {
+                second_best = Some(candidates);
             }
         }
 
@@ -259,7 +297,18 @@ impl Aimbot {
                 )
             },
         );
-        let Some(chosen) = best else {
+        let Some(chosen_set) = best else {
+            self.reset();
+            commands::set_burst_count(1);
+            commands::set_silent_target(None);
+            return;
+        };
+        let chosen = if is_silent {
+            chosen_set.choose_weighted(aim.hitbox_weights)
+        } else {
+            Some(chosen_set.representative)
+        };
+        let Some(chosen) = chosen else {
             self.reset();
             commands::set_burst_count(1);
             commands::set_silent_target(None);
@@ -278,7 +327,9 @@ impl Aimbot {
             // If one bullet kills the primary target, route the second multi-shot bullet
             // directly into the next best target instead of wasting it on a dead body.
             let followup = if chosen.score.lethal && cfg.weapon.multi_shot_count > 1 {
-                second_best.map(|second| second.point)
+                second_best
+                    .and_then(|second| second.choose_weighted(aim.hitbox_weights))
+                    .map(|second| second.point)
             } else {
                 None
             };
