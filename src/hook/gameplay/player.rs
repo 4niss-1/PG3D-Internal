@@ -2,7 +2,7 @@ use super::*;
 use crate::il2cpp::Il2CppApi;
 use crate::sdk::Pg3dSdk;
 
-pub(super) fn tick_custom_skin_sync(h: &HookState, api: &Il2CppApi, sdk: &Pg3dSdk) {
+pub(super) fn tick_custom_skin_sync(api: &Il2CppApi, sdk: &Pg3dSdk) {
     let Some(request) = commands::take_custom_skin_sync_request() else {
         return;
     };
