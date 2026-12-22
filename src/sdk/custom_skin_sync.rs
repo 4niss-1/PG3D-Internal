@@ -2,8 +2,8 @@
 //! It only submits an existing local custom-skin record; it does not construct
 //! network requests or bypass the game's normal progress/account checks.
 
-use crate::sdk::custom_skin_request::CustomSkinSyncRequest;
 use crate::il2cpp::{Il2CppApi, Image, Method, Object};
+use crate::sdk::custom_skin_request::CustomSkinSyncRequest;
 
 pub struct CustomSkinSyncSdk {
     instance_getter: Method,
