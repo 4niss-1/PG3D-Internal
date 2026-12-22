@@ -1,0 +1,245 @@
+name: Manual Windows x64 release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build (for example, v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate-tag:
+    name: Validate release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+    steps:
+      - name: Check out main and tags
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Validate tag format and ancestry
+        id: validate
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG//[[:space:]]/}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag must use semantic version format, such as v1.0.0 or v1.0.0-rc.1." >&2
+            exit 1
+          fi
+
+          git fetch origin '+refs/heads/main:refs/remotes/origin/main' --tags --force
+          git rev-parse --verify --quiet "refs/tags/$tag^{commit}" >/dev/null || {
+            echo "Tag '$tag' does not exist on origin. Push the tag before running this workflow." >&2
+            exit 1
+          }
+
+          tag_commit="$(git rev-parse "refs/tags/$tag^{commit}")"
+          main_commit="$(git rev-parse 'refs/remotes/origin/main^{commit}')"
+          git merge-base --is-ancestor "$tag_commit" "$main_commit" || {
+            echo "Tag '$tag' does not point to a commit reachable from origin/main." >&2
+            exit 1
+          }
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Validated $tag at $tag_commit"
+
+  tests:
+    name: Portable tests
+    needs: validate-tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate-tag.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Fetch config-test dependencies
+        run: cargo fetch --locked --manifest-path tests/config/Cargo.toml
+
+      - name: Run formatting and portable test suite
+        run: |
+          cargo fmt --all -- --check
+          bash scripts/test.sh all
+
+  windows-build:
+    name: Build Windows x64 DLL
+    needs:
+      - validate-tag
+      - tests
+    runs-on: windows-latest
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - name: Check out the release tag and all tags
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate-tag.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Install stable Rust and Windows target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Revalidate tag against main
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ needs.validate-tag.outputs.tag }}
+        run: |
+          git fetch origin '+refs/heads/main:refs/remotes/origin/main' --tags --force
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not fetch main and tags."
+          }
+
+          $tagCommit = (git rev-parse "refs/tags/$env:RELEASE_TAG^{commit}").Trim()
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not resolve release tag."
+          }
+
+          $mainCommit = (git rev-parse "refs/remotes/origin/main^{commit}").Trim()
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not resolve origin/main."
+          }
+
+          git merge-base --is-ancestor $tagCommit $mainCommit
+          if ($LASTEXITCODE -ne 0) {
+            throw "The release tag is no longer reachable from origin/main."
+          }
+
+          $checkedOut = (git rev-parse HEAD).Trim()
+          if ($checkedOut -ne $tagCommit) {
+            throw "Checked-out source does not match the validated release tag."
+          }
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Windows release Clippy
+        run: cargo clippy --locked --release --target $env:TARGET -- -D warnings
+
+      - name: Build Windows x64 release DLL
+        run: cargo build --locked --release --target $env:TARGET
+
+      - name: Validate DLL architecture and create checksum
+        shell: pwsh
+        run: |
+          $dll = Join-Path $env:GITHUB_WORKSPACE "target\$env:TARGET\release\pg3d_internal.dll"
+          if (-not (Test-Path -LiteralPath $dll -PathType Leaf)) {
+            throw "Expected DLL was not produced: $dll"
+          }
+
+          $bytes = [System.IO.File]::ReadAllBytes($dll)
+          if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+            throw "Build output is not a valid PE image."
+          }
+
+          $peOffset = [System.BitConverter]::ToInt32($bytes, 0x3C)
+          if ($peOffset -lt 0 -or ($peOffset + 6) -gt $bytes.Length) {
+            throw "Invalid PE header offset."
+          }
+
+          $signature = [System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4)
+          if ($signature -ne "PE`0`0") {
+            throw "Build output has an invalid PE signature."
+          }
+
+          $machine = [System.BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($machine -ne 0x8664) {
+            throw ("Expected AMD64 (0x8664) DLL, found machine type 0x{0:X4}." -f $machine)
+          }
+
+          $dist = Join-Path $env:GITHUB_WORKSPACE "dist"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          $releaseDll = Join-Path $dist "pg3d_internal.dll"
+          Copy-Item -LiteralPath $dll -Destination $releaseDll
+
+          $hash = (Get-FileHash -LiteralPath $releaseDll -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath (Join-Path $dist "SHA256SUMS.txt") -Value "$hash  pg3d_internal.dll" -NoNewline -Encoding ascii
+          Write-Host "Validated Windows x64 DLL and generated SHA256SUMS.txt"
+
+      - name: Upload release files for draft creation
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ needs.validate-tag.outputs.tag }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish-draft:
+    name: Create draft GitHub Release
+    needs:
+      - validate-tag
+      - tests
+      - windows-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ needs.validate-tag.outputs.tag }}
+    steps:
+      - name: Check out the exact release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate-tag.outputs.tag }}
+          fetch-depth: 1
+
+      - name: Download built DLL and checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets-${{ needs.validate-tag.outputs.tag }}
+          path: dist
+
+      - name: Extract the current changelog section
+        shell: bash
+        run: |
+          awk '
+            /^## / {
+              if (found) exit
+              found = 1
+            }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+
+          if [[ ! -s "$RUNNER_TEMP/release-notes.md" ]]; then
+            echo "No release section found in CHANGELOG.md" >&2
+            exit 1
+          fi
+
+      - name: Create an unpublished draft release
+        shell: bash
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A release for $RELEASE_TAG already exists." >&2
+            exit 1
+          fi
+
+          gh release create "$RELEASE_TAG" \
+            dist/pg3d_internal.dll \
+            dist/SHA256SUMS.txt \
+            --draft \
+            --verify-tag \
+            --title "PG3D-Internal $RELEASE_TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --repo "$GITHUB_REPOSITORY"
