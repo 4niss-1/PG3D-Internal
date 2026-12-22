@@ -188,7 +188,11 @@ impl Il2CppApi {
             return None;
         }
         let handle = unsafe { (self.gc_new)(object, false) };
-        if handle.0.is_null() { None } else { Some(handle) }
+        if handle.0.is_null() {
+            None
+        } else {
+            Some(handle)
+        }
     }
     pub fn retained_object(&self, handle: GcHandle) -> Option<Object> {
         let object = unsafe { (self.gc_target)(handle) };
