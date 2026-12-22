@@ -16,17 +16,17 @@ The following APIs used by `src/sdk/unity/mod.rs`, `src/sdk/unity/scene.rs`, `sr
 
 These are managed declaration matches only. They do not prove the native ABI, the selected overload at runtime, or the behavior of the game.
 
-## Rendering compatibility issues found
+## Rendering compatibility review (corrected 2026-12-22)
 
-The optional effect-renderer resolver in `src/sdk/weapon_visual/mod.rs` currently requests `BakeMesh` with three arguments for ParticleSystemRenderer, TrailRenderer, and LineRenderer.
+The first version of this audit incorrectly described the `BakeMesh` overload counts for TrailRenderer and LineRenderer. The refreshed `game-revision-update` declarations show:
 
-The refreshed metadata shows:
+- `ParticleSystemRenderer.BakeMesh(Mesh, Camera, ParticleSystemBakeMeshOptions)` is present. The class also contains a deprecated `(Mesh, Camera, bool)` overload and shorter overloads.
+- `TrailRenderer.BakeMesh(Mesh, Camera, bool)` is present, as well as `BakeMesh(Mesh, bool)`.
+- `LineRenderer.BakeMesh(Mesh, Camera, bool)` is present, as well as `BakeMesh(Mesh, bool)`.
 
-- ParticleSystemRenderer has three-argument overloads, including both a legacy `bool` overload and an options-enum overload. Name-plus-arity lookup is ambiguous; the caller currently passes a 32-bit zero intended as the options enum.
-- TrailRenderer exposes one- and two-argument `BakeMesh` overloads, not a three-argument overload.
-- LineRenderer exposes one- and two-argument `BakeMesh` overloads, not a three-argument overload.
+The current resolver in `src/sdk/weapon_visual/mod.rs` requests the exact three-parameter signatures: `UnityEngine.Mesh`, `UnityEngine.Camera`, then `UnityEngine.ParticleSystemBakeMeshOptions` for ParticleSystemRenderer or `System.Boolean` for TrailRenderer and LineRenderer. The refreshed declarations match those requests. The earlier conclusion that TrailRenderer and LineRenderer could not resolve because they lacked a three-parameter overload was incorrect; no resolver change is justified by that argument-count claim.
 
-Consequently, the existing three-argument lookup cannot resolve TrailRenderer or LineRenderer, and the ParticleSystemRenderer lookup needs exact parameter-type verification. This audit records the issue but deliberately does not change the implementation.
+This is a managed-signature check only. It does not prove the native ABI, successful invocation, or live rendering behavior. Keep runtime validation separate from metadata matching.
 
 ## Scope and validation limits
 
