@@ -16,7 +16,7 @@ pub type Field = *mut c_void;
 pub type Method = *mut c_void;
 pub type Object = *mut c_void;
 pub type Il2CppType = *const c_void;
-pub type GcHandle = usize;
+pub type GcHandle = u32;
 
 type FnDomainGet = unsafe extern "C" fn() -> Domain;
 type FnThreadAttach = unsafe extern "C" fn(Domain) -> *mut c_void;
