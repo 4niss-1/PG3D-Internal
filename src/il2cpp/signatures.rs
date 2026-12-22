@@ -16,17 +16,21 @@ impl Il2CppApi {
     ) -> Option<Method> {
         let module = memory::get_module_handle("GameAssembly.dll")?;
         let methods: unsafe extern "C" fn(Class, *mut *mut c_void) -> Method = unsafe {
-            transmute(memory::get_proc_address(module, "il2cpp_class_get_methods")?)
+            transmute(memory::get_proc_address(
+                module,
+                "il2cpp_class_get_methods",
+            )?)
         };
         let count: unsafe extern "C" fn(Method) -> u32 = unsafe {
-            transmute(memory::get_proc_address(module, "il2cpp_method_get_param_count")?)
+            transmute(memory::get_proc_address(
+                module,
+                "il2cpp_method_get_param_count",
+            )?)
         };
-        let parameter: unsafe extern "C" fn(Method, u32) -> Il2CppType = unsafe {
-            transmute(memory::get_proc_address(module, "il2cpp_method_get_param")?)
-        };
-        let free: unsafe extern "C" fn(*mut c_void) = unsafe {
-            transmute(memory::get_proc_address(module, "il2cpp_free")?)
-        };
+        let parameter: unsafe extern "C" fn(Method, u32) -> Il2CppType =
+            unsafe { transmute(memory::get_proc_address(module, "il2cpp_method_get_param")?) };
+        let free: unsafe extern "C" fn(*mut c_void) =
+            unsafe { transmute(memory::get_proc_address(module, "il2cpp_free")?) };
 
         let mut iter = std::ptr::null_mut();
         let mut matched = None;
@@ -73,9 +77,8 @@ impl Il2CppApi {
             return None;
         }
         let module = memory::get_module_handle("GameAssembly.dll")?;
-        let get_flags: unsafe extern "C" fn(Method, *mut u32) -> u32 = unsafe {
-            transmute(memory::get_proc_address(module, "il2cpp_method_get_flags")?)
-        };
+        let get_flags: unsafe extern "C" fn(Method, *mut u32) -> u32 =
+            unsafe { transmute(memory::get_proc_address(module, "il2cpp_method_get_flags")?) };
         let mut implementation_flags = 0_u32;
         let flags = unsafe { get_flags(method, &mut implementation_flags) };
         Some(flags & 0x0010 != 0)
