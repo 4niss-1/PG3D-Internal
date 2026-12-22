@@ -6,7 +6,7 @@ on:
       - feature/custom-skin-cloud-sync
   pull_request:
     branches:
-      - main
+      - feature/weighted-silent-aim-hitboxes
 
 permissions:
   contents: read
