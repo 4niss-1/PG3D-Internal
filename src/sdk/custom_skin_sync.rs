@@ -48,18 +48,16 @@ impl CustomSkinSyncSdk {
         request: &CustomSkinSyncRequest,
     ) -> Result<(), String> {
         let mut no_args = [];
-        let instance = unsafe {
-            api.try_invoke(self.instance_getter, std::ptr::null_mut(), &mut no_args)
-        }
-        .ok_or_else(|| "ProgressUpdater.Instance threw an exception.".to_owned())?;
+        let instance =
+            unsafe { api.try_invoke(self.instance_getter, std::ptr::null_mut(), &mut no_args) }
+                .ok_or_else(|| "ProgressUpdater.Instance threw an exception.".to_owned())?;
         if instance.is_null() {
             return Err("ProgressUpdater.Instance is unavailable.".to_owned());
         }
 
-        let initialized = unsafe {
-            api.try_invoke(self.initialized_getter, instance, &mut no_args)
-        }
-        .ok_or_else(|| "Could not read the game's progress-ready state.".to_owned())?;
+        let initialized =
+            unsafe { api.try_invoke(self.initialized_getter, instance, &mut no_args) }
+                .ok_or_else(|| "Could not read the game's progress-ready state.".to_owned())?;
         let initialized = unsafe { api.unbox::<bool>(initialized) }
             .ok_or_else(|| "The progress-ready state was not a Boolean value.".to_owned())?;
         if !initialized {
