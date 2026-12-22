@@ -1,8 +1,8 @@
 //! The render thread publishes intent; game-thread hooks read it. No engine calls.
 use crate::core::multi_shot;
 use crate::game::prediction;
-use crate::unity::Vec3;
 use crate::sdk::custom_skin_request::CustomSkinSyncRequest;
+use crate::unity::Vec3;
 use parking_lot::{Mutex, RwLock};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -213,4 +213,3 @@ pub fn set_wallbang_available(available: bool) {
 pub fn wallbang_available() -> bool {
     WALLBANG_AVAILABLE.load(std::sync::atomic::Ordering::Acquire)
 }
-
