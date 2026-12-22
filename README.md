@@ -31,7 +31,7 @@ The current [v0.1.0 release](https://github.com/4niss-1/PG3D-Internal/releases/t
 
 ## Features
 
-- **Aim** — Legit and Ragebot modes, Silent Aim, Auto Fire, Auto Scope, projectile prediction, hitbox selection, visibility and team checks, Auto-Wall, minimum-damage settings, and per-weapon-category profiles.
+- **Aim** — Legit and Ragebot modes, Silent Aim with configurable per-hitbox weights, Auto Fire, Auto Scope, projectile prediction, enabled-hitbox filtering, visibility and team checks, Auto-Wall, minimum-damage settings, and per-weapon-category profiles.
 - **Anti-Aim** — Pitch and yaw presets with configurable spin speed.
 - **Weapon** — Multi Shot, Wallbang, No Spread, No Recoil, Instant Charge, Infinite Reserve Ammo, Criticals, and Anti-Barrier.
 - **Player** — Air Strafe, Double Jump, Infinite Jump, Anti-Headshot, and status immunities.

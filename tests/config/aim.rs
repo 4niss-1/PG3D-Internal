@@ -54,6 +54,7 @@ fn legacy_flat_json_loads_with_auto_wall_on_and_roundtrips() {
     assert!(config.global.auto_wall);
     assert!(config.global.uses_min_damage());
     assert!(config.global.allows_wallbang());
+    assert_eq!(config.global.hitbox_weights, HitboxWeights::default());
 
     let mut updated = config;
     updated.global.auto_wall = false;
@@ -92,6 +93,39 @@ fn weapon_profile_uses_global_until_override_enabled() {
     let r_primary = cfg.resolve(Some(WeaponCategory::Primary));
     assert_eq!(r_primary.profile.mode, AimMode::Legit);
     assert_eq!(r_primary.profile.fov, 15.0);
+}
+
+#[test]
+fn hitbox_weights_default_for_legacy_profiles_and_copy_to_weapon_overrides() {
+    let legacy: AimProfile = serde_json::from_str(r#"{"mode":"Rage","fov":90}"#).unwrap();
+    assert_eq!(legacy.hitbox_weights, HitboxWeights::default());
+
+    let weights = HitboxWeights {
+        head: 0,
+        chest: 35,
+        stomach: 65,
+        legs: 0,
+    };
+    let mut cfg = AimConfig {
+        global: AimProfile {
+            hitbox_weights: weights,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    cfg.copy_global_to(WeaponCategory::Sniper);
+    cfg.weapon_profiles[WeaponCategory::Sniper.index()].override_enabled = true;
+    assert_eq!(
+        cfg.resolve(Some(WeaponCategory::Sniper)).profile.hitbox_weights,
+        weights
+    );
+
+    let encoded = serde_json::to_string(&cfg).unwrap();
+    let restored: AimConfig = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(
+        restored.resolve(Some(WeaponCategory::Sniper)).profile.hitbox_weights,
+        weights
+    );
 }
 
 #[test]

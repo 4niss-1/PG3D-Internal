@@ -187,6 +187,24 @@ fn render_aim_profile_controls(ui: &Ui, profile: &mut AimProfile) {
         }
     }
 
+    if profile.is_silent() {
+        ui.separator();
+        ui.text("Silent Aim Hitbox Weights");
+        ui.text_disabled("Relative weights; 0 disables a hitbox.");
+        ui.slider_config("Head Weight", 0, 100)
+            .display_format("%u")
+            .build(&mut profile.hitbox_weights.head);
+        ui.slider_config("Chest Weight", 0, 100)
+            .display_format("%u")
+            .build(&mut profile.hitbox_weights.chest);
+        ui.slider_config("Stomach Weight", 0, 100)
+            .display_format("%u")
+            .build(&mut profile.hitbox_weights.stomach);
+        ui.slider_config("Legs Weight", 0, 100)
+            .display_format("%u")
+            .build(&mut profile.hitbox_weights.legs);
+    }
+
     if !profile.is_auto_fire() {
         enum_combo(ui, "Aim Key", &mut profile.key, &AimKey::ALL, AimKey::label);
     }

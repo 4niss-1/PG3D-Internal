@@ -55,6 +55,7 @@ unsafe fn emit(index: usize, player: Object, weapon: Object, method: *const c_vo
         return;
     };
     let enabled = !weapon.is_null() && can_repeat(h, player, weapon);
+    let shot_target = commands::silent_target();
     crate::core::multi_shot::dispatch_shots(
         enabled,
         commands::burst_count(),
@@ -63,7 +64,11 @@ unsafe fn emit(index: usize, player: Object, weapon: Object, method: *const c_vo
             if enabled {
                 reapply_weapon_mods(h, weapon);
             }
-            let saved_cam = if enabled { begin_silent_cam(h) } else { None };
+            let saved_cam = if enabled {
+                begin_silent_cam_for_target(h, shot_target)
+            } else {
+                None
+            };
             let _attack = crate::core::wallbang::AttackScope::enter(wallbang::attack_enabled(
                 h, player, weapon,
             ));
@@ -133,6 +138,7 @@ pub(super) unsafe extern "C" fn continuous(player: Object, method: *const c_void
         .sdk()
         .and_then(|sdk| sdk.player.current_weapon(player));
     let enabled = weapon.is_some_and(|weapon| can_repeat(h, player, weapon));
+    let shot_target = commands::silent_target();
     crate::core::multi_shot::dispatch_shots(
         enabled,
         commands::burst_count(),
@@ -141,7 +147,11 @@ pub(super) unsafe extern "C" fn continuous(player: Object, method: *const c_void
             if enabled && let Some(weapon) = weapon {
                 reapply_weapon_mods(h, weapon);
             }
-            let saved_cam = if enabled { begin_silent_cam(h) } else { None };
+            let saved_cam = if enabled {
+                begin_silent_cam_for_target(h, shot_target)
+            } else {
+                None
+            };
             let _attack = crate::core::wallbang::AttackScope::enter(
                 weapon.is_some_and(|weapon| wallbang::attack_enabled(h, player, weapon)),
             );

@@ -4,6 +4,17 @@ This changelog records the changes made by the `4niss-1/PG3D-Internal` continuat
 
 Baseline: original upstream `main` at [`9320bc35`](https://github.com/theremila/PG3D-Internal/commit/9320bc35ac578e1e91eb2390fb750b9fb2f462d7).
 
+## v0.2.0 (unreleased) — Weighted Silent Aim Hitbox Selection
+
+### Aim
+
+- Added per-profile weighted hitbox selection for Silent Aim and Ragebot, with independent Head, Chest, Stomach, and Legs weights.
+- Applied enabled-hitbox, sample, visibility, FOV, and positive-weight filtering before weighted selection.
+- Preserved legacy configuration compatibility with default weights of Head 2, Chest 80, Stomach 10, and Legs 8.
+- Captured the selected target once per synchronous multi-shot emission burst so repeated bullets use a stable selection and the configured follow-up target.
+
+Runtime behavior still requires compilation and live-game validation against the supported game revision.
+
 ## v0.1.0 — Initial community pre-release
 
 ### Continuation and attribution
