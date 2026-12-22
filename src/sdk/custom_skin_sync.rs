@@ -32,15 +32,15 @@ impl CustomSkinSyncSdk {
             return None;
         };
 
-        // Current game-revision SDK declaration has the custom-skin updater as
-        // an instance method accepting (System.Int64, System.String, System.String).
-        let Some(update_custom_skin) = api.unique_method_with_signature(
+        // Exact declaration in the current game-revision SDK (line 1993):
+        // internal void 丂丈丁与丐三三丏与(long, string, string).
+        let Some(update_custom_skin) = api.method_with_signature(
             updater,
+            "丂丈丁与丐三三丏与",
             &["System.Int64", "System.String", "System.String"],
         ) else {
             crate::core::diagnostics::record_event(|| {
-                "[sdk.custom_skin_sync] binding missing: unique updater overload with (System.Int64, System.String, System.String); no match or ambiguous overload"
-                    .into()
+                "[sdk.custom_skin_sync] binding missing: exact updater method 丂丈丁与丐三三丏与(System.Int64, System.String, System.String)".into()
             });
             return None;
         };
@@ -94,12 +94,21 @@ impl CustomSkinSyncSdk {
         request: &CustomSkinSyncRequest,
     ) -> Result<(), String> {
         let mut no_args = [];
+        crate::core::diagnostics::record_event(|| {
+            "[sdk.custom_skin_sync] invoking ProgressUpdater singleton accessor".into()
+        });
         let instance =
             unsafe { api.try_invoke(self.instance_getter, std::ptr::null_mut(), &mut no_args) }
-                .ok_or_else(|| "ProgressUpdater.Instance threw an exception.".to_owned())?;
+                .ok_or_else(|| "ProgressUpdater singleton accessor threw an exception.".to_owned())?;
         if instance.is_null() {
-            return Err("ProgressUpdater.Instance is unavailable.".to_owned());
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] singleton accessor returned null".into()
+            });
+            return Err("ProgressUpdater singleton accessor returned null.".to_owned());
         }
+        crate::core::diagnostics::record_event(|| {
+            "[sdk.custom_skin_sync] singleton accessor returned a non-null instance".into()
+        });
 
         let name_object = api
             .new_string(&request.name)
@@ -140,7 +149,21 @@ impl CustomSkinSyncSdk {
             (&mut name as *mut Object).cast(),
             (&mut skin as *mut Object).cast(),
         ];
+        crate::core::diagnostics::record_event(|| {
+            format!(
+                "[sdk.custom_skin_sync] invoking exact game updater; id={} name_bytes={} skin_bytes={}",
+                id,
+                request.name.len(),
+                request.skin.len()
+            )
+        });
         let submitted = unsafe { api.invoke_checked(self.update_custom_skin, instance, &mut args) };
+        crate::core::diagnostics::record_event(|| {
+            format!(
+                "[sdk.custom_skin_sync] game updater returned; managed_exception={}",
+                !submitted
+            )
+        });
         api.release_object(skin_handle);
         api.release_object(name_handle);
 
