@@ -35,11 +35,15 @@ impl CustomSkinSyncRequest {
             || self.skin.len() > MAX_CUSTOM_SKIN_DATA_BYTES
             || !self.skin.is_ascii()
             || self.skin.contains('\0')
-            || !self.skin.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'=')
-            })
+            || !self
+                .skin
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))
         {
-            return Err("The selected skin data is empty or is not a supported base64 PNG value.".to_owned());
+            return Err(
+                "The selected skin data is empty or is not a supported base64 PNG value."
+                    .to_owned(),
+            );
         }
         Ok(())
     }
@@ -68,7 +72,9 @@ pub fn queue_custom_skin_sync(request: CustomSkinSyncRequest) -> Result<(), Stri
     request.validate()?;
     let mut queue = custom_skin_sync_queue().lock();
     if queue.pending.is_some() {
-        return Err("A custom-skin sync request is already waiting for the game thread.".to_owned());
+        return Err(
+            "A custom-skin sync request is already waiting for the game thread.".to_owned(),
+        );
     }
     queue.pending = Some(request);
     queue.status = "Waiting for the game's main-thread progress updater.".to_owned();
@@ -247,7 +253,6 @@ pub fn set_wallbang_available(available: bool) {
 pub fn wallbang_available() -> bool {
     WALLBANG_AVAILABLE.load(std::sync::atomic::Ordering::Acquire)
 }
-
 
 #[cfg(test)]
 mod custom_skin_sync_request_tests {
