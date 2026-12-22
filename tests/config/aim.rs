@@ -125,7 +125,10 @@ fn hitbox_weights_default_for_legacy_profiles_and_copy_to_weapon_overrides() {
     let encoded = serde_json::to_string(&cfg).unwrap();
     let restored: AimConfig = serde_json::from_str(&encoded).unwrap();
     assert_eq!(
-        restored.resolve(Some(WeaponCategory::Sniper)).profile.hitbox_weights,
+        restored
+            .resolve(Some(WeaponCategory::Sniper))
+            .profile
+            .hitbox_weights,
         weights
     );
 }
