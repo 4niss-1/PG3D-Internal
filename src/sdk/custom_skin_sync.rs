@@ -99,7 +99,9 @@ impl CustomSkinSyncSdk {
         });
         let instance =
             unsafe { api.try_invoke(self.instance_getter, std::ptr::null_mut(), &mut no_args) }
-                .ok_or_else(|| "ProgressUpdater singleton accessor threw an exception.".to_owned())?;
+                .ok_or_else(|| {
+                    "ProgressUpdater singleton accessor threw an exception.".to_owned()
+                })?;
         if instance.is_null() {
             crate::core::diagnostics::record_event(|| {
                 "[sdk.custom_skin_sync] singleton accessor returned null".into()
