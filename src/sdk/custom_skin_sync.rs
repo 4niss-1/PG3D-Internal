@@ -24,8 +24,7 @@ impl CustomSkinSyncSdk {
         };
 
         // Current game-revision SDK declaration: static ProgressUpdater 一世丝东丒与丗且丘().
-        let Some(instance_getter) =
-            api.method_with_signature(updater, "一世丝东丒与丗且丘", &[])
+        let Some(instance_getter) = api.method_with_signature(updater, "一世丝东丒与丗且丘", &[])
         else {
             crate::core::diagnostics::record_event(|| {
                 "[sdk.custom_skin_sync] binding missing: static zero-argument ProgressUpdater singleton accessor 一世丝东丒与丗且丘".into()
