@@ -4,7 +4,7 @@ This changelog records the changes made by the `4niss-1/PG3D-Internal` continuat
 
 Baseline: original upstream `main` at [`9320bc35`](https://github.com/theremila/PG3D-Internal/commit/9320bc35ac578e1e91eb2390fb750b9fb2f462d7).
 
-## Initial community release
+## v0.1.0 — Initial community pre-release
 
 ### Continuation and attribution
 
@@ -63,7 +63,3 @@ The following systems predate this continuation and remain part of the inherited
 - The project targets a **Windows x64 DLL**, usable in native Windows and supported Linux/Proton workflows with an appropriate external injector.
 - Releases provide the DLL and a SHA-256 checksum as separate downloads. No ZIP archive, configuration bundle, or Lancet executable is included.
 - A successful compile, passing automated tests, or matching managed SDK declarations is not proof of complete runtime compatibility. Live testing against the intended game revision is still required.
-
----
-
-For future releases, add the newest version section immediately below this introduction. The manual release workflow takes the first `##` section as the draft release notes.
