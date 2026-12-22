@@ -16,7 +16,19 @@ pub type Field = *mut c_void;
 pub type Method = *mut c_void;
 pub type Object = *mut c_void;
 pub type Il2CppType = *const c_void;
-pub type GcHandle = *mut c_void;
+/// Opaque Unity 6 IL2CPP GC-handle token (native `Il2CppGCHandle` is `void*`).
+///
+/// Handles are stored in the shared visual-resource cache, whose access is
+/// serialized by the existing game-state mutex. The token itself is not a
+/// Rust-owned allocation or a dereferenceable object pointer; all operations
+/// go through IL2CPP on the Unity thread.
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GcHandle(*mut c_void);
+
+// SAFETY: moving the opaque token does not access the managed object. Its
+// lifetime and all runtime operations remain controlled by the IL2CPP API.
+unsafe impl Send for GcHandle {}
 
 type FnDomainGet = unsafe extern "C" fn() -> Domain;
 type FnThreadAttach = unsafe extern "C" fn(Domain) -> *mut c_void;
@@ -176,7 +188,7 @@ impl Il2CppApi {
             return None;
         }
         let handle = unsafe { (self.gc_new)(object, false) };
-        if handle.is_null() { None } else { Some(handle) }
+        if handle.0.is_null() { None } else { Some(handle) }
     }
     pub fn retained_object(&self, handle: GcHandle) -> Option<Object> {
         let object = unsafe { (self.gc_target)(handle) };
