@@ -16,10 +16,10 @@ unsafe impl Sync for CustomSkinSyncSdk {}
 
 impl CustomSkinSyncSdk {
     pub fn resolve(api: &Il2CppApi, game_image: Image) -> Option<Self> {
-        let updater = api.class_from_name(game_image, "Progress", "丄万上万专与不东丌")?;
-        let instance_getter = api.method_with_signature(updater, "get_Instance", &[])?;
+        let updater = api.class_from_name(game_image, "Progress", "万丐丆丈丝丈丗专丅")?;
+        let instance_getter = api.method_with_signature(updater, "get_三丄丌丛丏丅与丗丏", &[])?;
         let initialized_getter =
-            api.method_with_signature(updater, "get_IsProgressInitialized", &[])?;
+            api.method_with_signature(updater, "get_丘丆且丝丙丛丗七丙", &[])?;
         let update_custom_skin = api.unique_method_with_signature(
             updater,
             &["System.Int64", "System.String", "System.String"],
@@ -66,21 +66,49 @@ impl CustomSkinSyncSdk {
             return Err("The game's progress system is not initialized yet.".to_owned());
         }
 
-        let mut name = api
+        let name_object = api
             .new_string(&request.name)
             .ok_or_else(|| "Could not allocate the managed skin name.".to_owned())?;
-        let mut skin = api
-            .new_string(&request.skin)
-            .ok_or_else(|| "Could not allocate the managed skin data.".to_owned())?;
+        let name_handle = api
+            .retain_object(name_object)
+            .ok_or_else(|| "Could not root the managed skin name.".to_owned())?;
+
+        let skin_object = match api.new_string(&request.skin) {
+            Some(value) => value,
+            None => {
+                api.release_object(name_handle);
+                return Err("Could not allocate the managed skin data.".to_owned());
+            }
+        };
+        let skin_handle = match api.retain_object(skin_object) {
+            Some(value) => value,
+            None => {
+                api.release_object(name_handle);
+                return Err("Could not root the managed skin data.".to_owned());
+            }
+        };
+
+        let Some(mut name) = api.retained_object(name_handle) else {
+            api.release_object(skin_handle);
+            api.release_object(name_handle);
+            return Err("The managed skin name handle became invalid.".to_owned());
+        };
+        let Some(mut skin) = api.retained_object(skin_handle) else {
+            api.release_object(skin_handle);
+            api.release_object(name_handle);
+            return Err("The managed skin data handle became invalid.".to_owned());
+        };
+
         let mut id = request.id;
         let mut args = [
             (&mut id as *mut i64).cast(),
             (&mut name as *mut Object).cast(),
             (&mut skin as *mut Object).cast(),
         ];
-        let submitted = unsafe {
-            api.invoke_checked(self.update_custom_skin, instance, &mut args)
-        };
+        let submitted = unsafe { api.invoke_checked(self.update_custom_skin, instance, &mut args) };
+        api.release_object(skin_handle);
+        api.release_object(name_handle);
+
         if !submitted {
             return Err("The game's custom-skin progress method threw an exception.".to_owned());
         }
