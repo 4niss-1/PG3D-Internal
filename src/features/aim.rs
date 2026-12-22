@@ -48,12 +48,14 @@ struct PlayerCandidates {
 
 impl PlayerCandidates {
     fn is_better_than(&self, other: &Self, is_rage: bool) -> bool {
-        self.representative.is_better_than(&other.representative, is_rage)
+        self.representative
+            .is_better_than(&other.representative, is_rage)
     }
 
     fn choose_weighted(&self, weights: HitboxWeights) -> Option<AimCandidate> {
         let eligible = std::array::from_fn(|index| self.hitboxes[index].is_some());
-        let weight_values = std::array::from_fn(|index| weights.weight(HitboxKind::ALL[index]));
+        let weight_values =
+            std::array::from_fn(|index| weights.weight(HitboxKind::ALL[index]));
         let index = hitbox_selection::choose_weighted(weight_values, eligible)?;
         self.hitboxes[index]
     }
