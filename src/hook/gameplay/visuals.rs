@@ -97,7 +97,7 @@ pub(super) unsafe extern "C" fn detour_pre_cull(camera: Object, method_info: *co
         && sdk.camera.main_camera(api) == Some(camera)
     {
         // PreCull runs on Unity's main thread, including while the lobby is visible.
-        super::player::tick_custom_skin_sync(h, api, sdk);
+        super::player::tick_custom_skin_sync(api, sdk);
 
         if let Some(frame) = sdk.unity.frame_count(api)
             && h.local_player_frame.load(Ordering::Relaxed) == frame
