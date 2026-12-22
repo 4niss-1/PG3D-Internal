@@ -125,26 +125,6 @@ Alternatively, set `PG3D_SDK_REPO` to that checkout. Without it, the metadata st
 
 A successful compile is not proof of runtime compatibility. Game bindings and hooks must be checked in the actual game after updates. Automated tests and SDK declaration matches cannot establish that every feature behaves correctly in a live match.
 
-## Preparing a release
-
-Releases are manual; ordinary commits do not publish binaries. To prepare a future release:
-
-1. Add the new version section at the **top** of `CHANGELOG.md`, immediately after its introduction and baseline. The manual workflow uses the first `##` section in that file as the release notes.
-2. Commit and push the changelog update to `main`.
-3. Create an annotated version tag on that commit and push the tag. For example:
-
-   ~~~sh
-   git switch main
-   git pull --ff-only origin main
-   git tag -a v0.2.0 -m "PG3D-Internal v0.2.0"
-   git push origin v0.2.0
-   ~~~
-
-4. In GitHub, open **Actions → Manual Windows x64 release**, run the workflow on `main`, and enter the exact tag. The workflow validates the tag, runs portable tests, builds and validates the Windows x64 DLL, generates its SHA-256 checksum, and creates a draft release.
-5. Review the draft notes and both assets. Publish it manually and mark it as a pre-release when appropriate.
-
-The tag must point to a commit reachable from `main`. The workflow builds the exact tagged source; it does not silently build the latest branch head.
-
 ## Documentation
 
 - [Installation guide](docs/installation.md) — Injector requirements, direct DLL installation, optional builds, Lancet helpers, and troubleshooting.
