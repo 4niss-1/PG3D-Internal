@@ -2,13 +2,93 @@
 use crate::core::multi_shot;
 use crate::game::prediction;
 use crate::unity::Vec3;
-use parking_lot::RwLock;
+use parking_lot::{Mutex, RwLock};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 const SILENT_TTL: Duration = Duration::from_millis(120);
 const MAX_SUBFRAME_COMP_SECS: f32 = 0.05;
+const MAX_CUSTOM_SKIN_DATA_BYTES: usize = 24 * 1024 * 1024;
+const MAX_CUSTOM_SKIN_NAME_CHARS: usize = 64;
+
+#[derive(Debug, Clone)]
+pub struct CustomSkinSyncRequest {
+    pub id: i64,
+    pub name: String,
+    /// The existing base64-encoded PNG value from the game's local skin registry.
+    pub skin: String,
+}
+
+impl CustomSkinSyncRequest {
+    fn validate(&self) -> Result<(), String> {
+        if self.id <= 0 {
+            return Err("The selected skin has an invalid registry ID.".to_owned());
+        }
+        if self.name.trim().is_empty()
+            || self.name.chars().count() > MAX_CUSTOM_SKIN_NAME_CHARS
+            || self.name.contains('\\0')
+        {
+            return Err("The selected skin name is empty, too long, or invalid.".to_owned());
+        }
+        if self.skin.is_empty()
+            || self.skin.len() > MAX_CUSTOM_SKIN_DATA_BYTES
+            || !self.skin.is_ascii()
+            || self.skin.contains('\\0')
+            || !self.skin.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'=')
+            })
+        {
+            return Err("The selected skin data is empty or is not a supported base64 PNG value.".to_owned());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct CustomSkinSyncQueue {
+    pending: Option<CustomSkinSyncRequest>,
+    status: String,
+}
+
+static CUSTOM_SKIN_SYNC: OnceLock<Mutex<CustomSkinSyncQueue>> = OnceLock::new();
+
+fn custom_skin_sync_queue() -> &'static Mutex<CustomSkinSyncQueue> {
+    CUSTOM_SKIN_SYNC.get_or_init(|| {
+        Mutex::new(CustomSkinSyncQueue {
+            pending: None,
+            status: "Cloud sync is idle.".to_owned(),
+        })
+    })
+}
+
+/// Publishes a single explicit cosmetic-sync request from the render/UI thread.
+/// This function performs no Unity or IL2CPP calls.
+pub fn queue_custom_skin_sync(request: CustomSkinSyncRequest) -> Result<(), String> {
+    request.validate()?;
+    let mut queue = custom_skin_sync_queue().lock();
+    if queue.pending.is_some() {
+        return Err("A custom-skin sync request is already waiting for the game thread.".to_owned());
+    }
+    queue.pending = Some(request);
+    queue.status = "Waiting for the game's main-thread progress updater.".to_owned();
+    Ok(())
+}
+
+/// Consumed only by a Unity main-thread hook.
+pub fn take_custom_skin_sync_request() -> Option<CustomSkinSyncRequest> {
+    custom_skin_sync_queue().lock().pending.take()
+}
+
+pub fn set_custom_skin_sync_status(status: impl Into<String>) {
+    let mut queue = custom_skin_sync_queue().lock();
+    queue.status = status.into().chars().take(512).collect();
+}
+
+pub fn custom_skin_sync_status() -> String {
+    custom_skin_sync_queue().lock().status.clone()
+}
+
 
 #[derive(Debug, Clone, Copy)]
 pub struct AimPoint {
