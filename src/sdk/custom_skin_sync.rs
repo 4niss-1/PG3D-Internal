@@ -7,7 +7,6 @@ use crate::sdk::custom_skin_request::CustomSkinSyncRequest;
 
 pub struct CustomSkinSyncSdk {
     instance_getter: Method,
-    initialized_getter: Method,
     update_custom_skin: Method,
 }
 
@@ -24,24 +23,18 @@ impl CustomSkinSyncSdk {
             return None;
         };
 
+        // Current game-revision SDK declaration: static ProgressUpdater 一世丝东丒与丗且丘().
         let Some(instance_getter) =
-            api.method_with_signature(updater, "get_三丄丌丛丏丅与丗丏", &[])
+            api.method_with_signature(updater, "一世丝东丒与丗且丘", &[])
         else {
             crate::core::diagnostics::record_event(|| {
-                "[sdk.custom_skin_sync] binding missing: zero-argument Instance getter".into()
+                "[sdk.custom_skin_sync] binding missing: static zero-argument ProgressUpdater singleton accessor 一世丝东丒与丗且丘".into()
             });
             return None;
         };
 
-        let Some(initialized_getter) =
-            api.method_with_signature(updater, "get_丘丆且丝丙丛丗七丙", &[])
-        else {
-            crate::core::diagnostics::record_event(|| {
-                "[sdk.custom_skin_sync] binding missing: zero-argument progress-ready getter".into()
-            });
-            return None;
-        };
-
+        // Current game-revision SDK declaration has the custom-skin updater as
+        // an instance method accepting (System.Int64, System.String, System.String).
         let Some(update_custom_skin) = api.unique_method_with_signature(
             updater,
             &["System.Int64", "System.String", "System.String"],
@@ -53,36 +46,42 @@ impl CustomSkinSyncSdk {
             return None;
         };
 
-        for (label, method, expected_static) in [
-            ("Instance getter", instance_getter, true),
-            ("progress-ready getter", initialized_getter, false),
-            ("custom-skin updater", update_custom_skin, false),
-        ] {
-            let Some(actual_static) = api.method_is_static(method) else {
-                crate::core::diagnostics::record_event(|| {
-                    format!(
-                        "[sdk.custom_skin_sync] binding validation failed: could not read static flag for {label}"
-                    )
-                });
-                return None;
-            };
-            if actual_static != expected_static {
-                crate::core::diagnostics::record_event(|| {
-                    format!(
-                        "[sdk.custom_skin_sync] binding validation failed: {label} static={actual_static}, expected static={expected_static}"
-                    )
-                });
-                return None;
-            }
+        let Some(instance_static) = api.method_is_static(instance_getter) else {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding validation failed: could not read static flag for ProgressUpdater singleton accessor"
+                    .into()
+            });
+            return None;
+        };
+        if !instance_static {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding validation failed: ProgressUpdater singleton accessor is not static"
+                    .into()
+            });
+            return None;
+        }
+
+        let Some(updater_static) = api.method_is_static(update_custom_skin) else {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding validation failed: could not read static flag for custom-skin updater"
+                    .into()
+            });
+            return None;
+        };
+        if updater_static {
+            crate::core::diagnostics::record_event(|| {
+                "[sdk.custom_skin_sync] binding validation failed: custom-skin updater unexpectedly static"
+                    .into()
+            });
+            return None;
         }
 
         crate::core::diagnostics::record_event(|| {
-            "[sdk.custom_skin_sync] all ProgressUpdater bindings resolved".into()
+            "[sdk.custom_skin_sync] current-revision ProgressUpdater singleton and custom-skin updater bindings resolved".into()
         });
 
         Some(Self {
             instance_getter,
-            initialized_getter,
             update_custom_skin,
         })
     }
@@ -101,15 +100,6 @@ impl CustomSkinSyncSdk {
                 .ok_or_else(|| "ProgressUpdater.Instance threw an exception.".to_owned())?;
         if instance.is_null() {
             return Err("ProgressUpdater.Instance is unavailable.".to_owned());
-        }
-
-        let initialized =
-            unsafe { api.try_invoke(self.initialized_getter, instance, &mut no_args) }
-                .ok_or_else(|| "Could not read the game's progress-ready state.".to_owned())?;
-        let initialized = unsafe { api.unbox::<bool>(initialized) }
-            .ok_or_else(|| "The progress-ready state was not a Boolean value.".to_owned())?;
-        if !initialized {
-            return Err("The game's progress system is not initialized yet.".to_owned());
         }
 
         let name_object = api
