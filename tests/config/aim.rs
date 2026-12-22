@@ -116,7 +116,9 @@ fn hitbox_weights_default_for_legacy_profiles_and_copy_to_weapon_overrides() {
     cfg.copy_global_to(WeaponCategory::Sniper);
     cfg.weapon_profiles[WeaponCategory::Sniper.index()].override_enabled = true;
     assert_eq!(
-        cfg.resolve(Some(WeaponCategory::Sniper)).profile.hitbox_weights,
+        cfg.resolve(Some(WeaponCategory::Sniper))
+            .profile
+            .hitbox_weights,
         weights
     );
 
