@@ -108,9 +108,7 @@ impl WeaponSdk {
 
         let rb = self
             .rocket_rigidbody_off
-            .map(|offset| unsafe {
-                memory::read::<usize>(rocket as usize + offset) as Object
-            })
+            .map(|offset| unsafe { memory::read::<usize>(rocket as usize + offset) as Object })
             .filter(|object| !object.is_null());
         let mass = rb.map_or(1.0, |r| unity.rigidbody_mass(api, r));
         let fixed_dt = unity.fixed_delta_time(api);

@@ -81,21 +81,18 @@ impl Aimbot {
         let is_silent = aim.is_silent();
         let is_auto_fire = aim.is_auto_fire();
         let key_active = is_key_active(aim.key);
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimRender,
-            || {
-                format!(
-                    "[aim.render] active=true menu_open={} silent={} auto_fire={} key_active={} category_present={} players={} updated={}",
-                    cfg.menu_open,
-                    is_silent,
-                    is_auto_fire,
-                    key_active,
-                    snap.weapon_category.is_some(),
-                    snap.players.len(),
-                    snap.updated_at.is_some(),
-                )
-            },
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimRender, || {
+            format!(
+                "[aim.render] active=true menu_open={} silent={} auto_fire={} key_active={} category_present={} players={} updated={}",
+                cfg.menu_open,
+                is_silent,
+                is_auto_fire,
+                key_active,
+                snap.weapon_category.is_some(),
+                snap.players.len(),
+                snap.updated_at.is_some(),
+            )
+        });
 
         let cam_fov_deg = if snap.cam_fov_deg > 5.0 {
             snap.cam_fov_deg

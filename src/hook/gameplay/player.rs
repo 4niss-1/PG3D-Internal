@@ -107,90 +107,77 @@ fn tick_local_post_update(h: &HookState, api: &Il2CppApi, sdk: &Pg3dSdk, this: O
     *h.aa_angles.write() = angles;
 
     if menu_open || !resolved_aim.active || resolved_aim.profile.is_silent() {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || {
-                format!(
-                    "[aim.view] skip=profile menu_open={} active={} silent={}",
-                    menu_open,
-                    resolved_aim.active,
-                    resolved_aim.profile.is_silent(),
-                )
-            },
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            format!(
+                "[aim.view] skip=profile menu_open={} active={} silent={}",
+                menu_open,
+                resolved_aim.active,
+                resolved_aim.profile.is_silent(),
+            )
+        });
         return;
     }
     let Some(control) = sdk.player.control(this) else {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || "[aim.view] skip=missing_player_control".into(),
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            "[aim.view] skip=missing_player_control".into()
+        });
         return;
     };
     let Some((position, factor, updated)) = commands::view_target() else {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || "[aim.view] skip=no_view_target".into(),
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            "[aim.view] skip=no_view_target".into()
+        });
         return;
     };
     let target_age = updated.elapsed();
     if target_age >= Duration::from_millis(100) {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || format!("[aim.view] skip=stale_target age_ms={}", target_age.as_millis()),
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            format!(
+                "[aim.view] skip=stale_target age_ms={}",
+                target_age.as_millis()
+            )
+        });
         return;
     }
     let Some(cam) = sdk.camera.main_camera(api) else {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || "[aim.view] skip=no_main_camera".into(),
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            "[aim.view] skip=no_main_camera".into()
+        });
         return;
     };
     let Some(transform) = sdk.unity.component_transform(api, cam) else {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || "[aim.view] skip=no_camera_transform".into(),
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            "[aim.view] skip=no_camera_transform".into()
+        });
         return;
     };
     let (Some(origin), Some(current)) = (
         sdk.unity.transform_position(api, transform),
         sdk.unity.transform_rotation(api, transform),
     ) else {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || "[aim.view] skip=no_camera_pose".into(),
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            "[aim.view] skip=no_camera_pose".into()
+        });
         return;
     };
     let Some(desired) = Quat::look_rotation(position.sub(origin)) else {
-        crate::core::diagnostics::record(
-            crate::core::diagnostics::DiagChannel::AimView,
-            || "[aim.view] skip=invalid_look_rotation".into(),
-        );
+        crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+            "[aim.view] skip=invalid_look_rotation".into()
+        });
         return;
     };
-    let (yaw_ok, pitch_ok) = sdk.player.set_view_rotation(
-        api,
-        control,
-        current,
-        current.interpolate(desired, factor),
-    );
-    crate::core::diagnostics::record(
-        crate::core::diagnostics::DiagChannel::AimView,
-        || {
-            format!(
-                "[aim.view] invoked yaw_ok={} pitch_ok={} target_age_ms={} factor={:.3}",
-                yaw_ok,
-                pitch_ok,
-                target_age.as_millis(),
-                factor,
-            )
-        },
-    );
+    let (yaw_ok, pitch_ok) =
+        sdk.player
+            .set_view_rotation(api, control, current, current.interpolate(desired, factor));
+    crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimView, || {
+        format!(
+            "[aim.view] invoked yaw_ok={} pitch_ok={} target_age_ms={} factor={:.3}",
+            yaw_ok,
+            pitch_ok,
+            target_age.as_millis(),
+            factor,
+        )
+    });
 }
 
 pub(super) fn publish_snapshot(h: &HookState, frame: i32) {
@@ -210,22 +197,25 @@ pub(super) fn publish_snapshot(h: &HookState, frame: i32) {
     let sampled_hitboxes = snapshot
         .players
         .iter()
-        .map(|player| player.hitboxes.iter().filter(|hitbox| hitbox.is_some()).count())
+        .map(|player| {
+            player
+                .hitboxes
+                .iter()
+                .filter(|hitbox| hitbox.is_some())
+                .count()
+        })
         .sum::<usize>();
-    crate::core::diagnostics::record(
-        crate::core::diagnostics::DiagChannel::AimSnapshot,
-        || {
-            format!(
-                "[aim.snapshot] enabled={} players={} sampled_hitboxes={} category_present={} updated={} camera_fov={:.1}",
-                cfg.aim.enabled,
-                snapshot.players.len(),
-                sampled_hitboxes,
-                snapshot.weapon_category.is_some(),
-                snapshot.updated_at.is_some(),
-                snapshot.cam_fov_deg,
-            )
-        },
-    );
+    crate::core::diagnostics::record(crate::core::diagnostics::DiagChannel::AimSnapshot, || {
+        format!(
+            "[aim.snapshot] enabled={} players={} sampled_hitboxes={} category_present={} updated={} camera_fov={:.1}",
+            cfg.aim.enabled,
+            snapshot.players.len(),
+            sampled_hitboxes,
+            snapshot.weapon_category.is_some(),
+            snapshot.updated_at.is_some(),
+            snapshot.cam_fov_deg,
+        )
+    });
 }
 
 pub(super) unsafe extern "C" fn detour_player_fixed_update(

@@ -113,8 +113,7 @@ impl WeaponSdk {
             .and_then(|m| api.method_pointer(m));
         let rocket_settings_off =
             rocket_cls.and_then(|c| api.field_offset_by_type(c, "RocketSettings"));
-        let rocket_owner_off =
-            rocket_cls.and_then(|c| api.field_offset(c, "与不丏且丞丗七丌不"));
+        let rocket_owner_off = rocket_cls.and_then(|c| api.field_offset(c, "与不丏且丞丗七丌不"));
         let rocket_pending_force_off =
             rocket_cls.and_then(|c| api.field_offset(c, "下丄专下丐丂东丅下"));
         let rocket_rigidbody_off =
