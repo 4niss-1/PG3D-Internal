@@ -95,7 +95,6 @@ pub fn custom_skin_sync_status() -> String {
     custom_skin_sync_queue().lock().status.clone()
 }
 
-
 #[derive(Debug, Clone, Copy)]
 pub struct AimPoint {
     /// Predicted aim point (with lead/arc from snapshot ballistics) for hitscan & camera aim.
