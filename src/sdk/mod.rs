@@ -2,6 +2,7 @@ pub mod actions;
 pub mod automation;
 pub mod camera;
 pub mod collections;
+pub mod custom_skin_request;
 pub mod custom_skin_sync;
 pub mod player;
 pub mod scope;
