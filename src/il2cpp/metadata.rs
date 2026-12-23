@@ -25,16 +25,44 @@ impl Il2CppApi {
         Some(unsafe { (self.field_get_offset)(field) })
     }
 
+    /// Resolve a field only when its declaring type, exact managed type, and
+    /// static/instance classification match the expected contract.
+    pub fn field_offset_with_type_and_kind(
+        &self,
+        klass: Class,
+        name: &str,
+        type_name: &str,
+        is_static: bool,
+    ) -> Option<usize> {
+        if klass.is_null() {
+            return None;
+        }
+        let field = self.field_from_name(klass, name)?;
+        if unsafe { (self.field_get_parent?)(field) } != klass {
+            return None;
+        }
+        let flags = unsafe { (self.field_get_flags?)(field) };
+        if (flags & 0x0010 != 0) != is_static {
+            return None;
+        }
+        let ty = unsafe { (self.field_get_type)(field) };
+        if !self.type_name_matches(ty, type_name) {
+            return None;
+        }
+        Some(unsafe { (self.field_get_offset)(field) })
+    }
+
     /// Finds the byte offset of the first field on `klass` whose IL2CPP type name matches `type_name`.
     /// Useful when field names are obfuscated but the field's type name is not.
     pub fn field_offset_by_type(&self, klass: Class, type_name: &str) -> Option<usize> {
         // il2cpp_type_get_name allocates; require the matching deallocator to avoid leaking.
         let free = self.free?;
         let mut iter: *mut c_void = ptr::null_mut();
+        let mut candidate = None;
         loop {
             let field = unsafe { (self.class_get_fields)(klass, &mut iter) };
             if field.is_null() {
-                return None;
+                return candidate;
             }
             let ty = unsafe { (self.field_get_type)(field) };
             if ty.is_null() {
@@ -54,7 +82,11 @@ impl Il2CppApi {
                 is_match
             };
             if matched {
-                return Some(unsafe { (self.field_get_offset)(field) });
+                // Do not guess when multiple fields share the same runtime type.
+                if candidate.is_some() {
+                    return None;
+                }
+                candidate = Some(unsafe { (self.field_get_offset)(field) });
             }
         }
     }
