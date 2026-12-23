@@ -61,6 +61,11 @@ pub fn ensure_installed() {
             return;
         };
 
+        let sniper_shot_impulse_update_orig = optional_hook!(
+            FnPlayerUpdate,
+            sdk.player.sniper_shot_impulse_update_ptr,
+            detour_sniper_shot_impulse_update
+        );
         let player_fixed_update_orig = optional_hook!(
             FnPlayerUpdate,
             sdk.player.fixed_update_ptr,
@@ -283,6 +288,7 @@ pub fn ensure_installed() {
             hook_addrs,
             set_fov_orig,
             player_update_orig,
+            sniper_shot_impulse_update_orig,
             player_fixed_update_orig,
             shoot_rocket_orig,
             emission_originals,
