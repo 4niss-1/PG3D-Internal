@@ -2,14 +2,14 @@ use super::{Class, Il2CppApi, Il2CppType, Method};
 use std::ffi::CStr;
 
 impl Il2CppApi {
-    fn type_name_matches(&self, ty: Il2CppType, expected: &str) -> bool {
+    pub(crate) fn type_name_matches(&self, ty: Il2CppType, expected: &str) -> bool {
         if ty.is_null() {
             return false;
         }
-        let (Some(get_name), Some(free)) = (Some(self.type_get_name), self.free) else {
+        let Some(free) = self.free else {
             return false;
         };
-        let actual = unsafe { get_name(ty) };
+        let actual = unsafe { (self.type_get_name)(ty) };
         if actual.is_null() {
             return false;
         }
