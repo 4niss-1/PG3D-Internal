@@ -33,6 +33,32 @@ impl PlayerSdk {
         self.skin_component(player, self.control_off)
     }
 
+    pub fn sniper_shot_impulse(&self, player: Object) -> Option<Object> {
+        read_obj(self.control(player)?, self.sniper_shot_impulse_off)
+    }
+
+    pub fn is_local_sniper_shot_impulse(
+        &self,
+        player: Object,
+        impulse: Object,
+    ) -> bool {
+        !impulse.is_null() && self.sniper_shot_impulse(player) == Some(impulse)
+    }
+
+    pub fn reset_sniper_shot_impulse(
+        &self,
+        api: &Il2CppApi,
+        impulse: Object,
+    ) -> bool {
+        if impulse.is_null() {
+            return false;
+        }
+        let Some(method) = self.sniper_shot_impulse_reset else {
+            return false;
+        };
+        unsafe { api.invoke_checked(method, impulse, &mut []) }
+    }
+
     pub fn animation_camera(&self, player: Object) -> Option<Object> {
         read_obj(self.control(player)?, self.camera_off)
     }
