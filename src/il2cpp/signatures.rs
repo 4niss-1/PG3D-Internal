@@ -29,6 +29,20 @@ impl Il2CppApi {
         Some(flags & 0x0010 != 0)
     }
 
+    pub fn method_is_generic(&self, method: Method) -> Option<bool> {
+        if method.is_null() {
+            return None;
+        }
+        Some(unsafe { (self.method_is_generic?)(method) })
+    }
+
+    pub fn method_is_inflated(&self, method: Method) -> Option<bool> {
+        if method.is_null() {
+            return None;
+        }
+        Some(unsafe { (self.method_is_inflated?)(method) })
+    }
+
     /// Bind a unique overload by exact parameter type names.
     ///
     /// Search starts at the supplied class and walks its parents. More than one
@@ -94,6 +108,9 @@ impl Il2CppApi {
         is_static: bool,
     ) -> Option<Method> {
         let method = self.method_with_signature(class, name, parameters)?;
+        if self.method_is_generic(method)? || self.method_is_inflated(method)? {
+            return None;
+        }
         let return_ty = self.method_return_type(method)?;
         if !self.type_name_matches(return_ty, return_type)
             || self.method_is_static(method)? != is_static
