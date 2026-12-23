@@ -308,7 +308,6 @@ pub(super) unsafe extern "C" fn detour_shoot_rocket(
     end_silent_cam(h, saved_cam);
 }
 
-
 /// Clears only the local first-person sniper impulse after the game's native update.
 pub(super) unsafe extern "C" fn detour_sniper_shot_impulse_update(
     this: Object,
@@ -323,9 +322,7 @@ pub(super) unsafe extern "C" fn detour_sniper_shot_impulse_update(
         unsafe { original(this, method_info) };
     }
 
-    if !INSTALLED.load(Ordering::Acquire)
-        || !config::global().read().weapon.no_recoil
-    {
+    if !INSTALLED.load(Ordering::Acquire) || !config::global().read().weapon.no_recoil {
         return;
     }
 
