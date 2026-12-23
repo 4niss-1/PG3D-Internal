@@ -157,21 +157,7 @@ impl PlayerSdk {
         if list == 0 {
             return Vec::new();
         }
-        // Standard IL2CPP `System.Collections.Generic.List<T>`: `_items` at +0x10, `_size` at +0x18.
-        let items = unsafe { memory::read::<usize>(list + 0x10) } as Object;
-        let size = unsafe { memory::read::<i32>(list + 0x18) };
-        if items.is_null() || size <= 0 {
-            return Vec::new();
-        }
-        let len = (size as usize).min(api.array_len(items)).min(16);
-        let mut rockets = Vec::with_capacity(len);
-        for i in 0..len {
-            let rocket = unsafe { api.array_get_obj(items, i) };
-            if !rocket.is_null() {
-                rockets.push(rocket);
-            }
-        }
-        rockets
+        crate::sdk::collections::objects(api, list as Object, 16).unwrap_or_default()
     }
 
     /// Uses `PlayerDamageable::IsEnemyTo(local_player)`. Defaults to `true` if unavailable.
@@ -200,13 +186,25 @@ impl PlayerSdk {
             self.health_bar_off
         };
 
-        if let Some(hb_off) = primary_bar {
+        if let (
+            Some(hb_off),
+            Some(max_hp_off),
+            Some(max_armor_off),
+            Some(cur_hp_off),
+            Some(cur_armor_off),
+        ) = (
+            primary_bar,
+            self.hb_max_health_off,
+            self.hb_max_armor_off,
+            self.hb_cur_health_off,
+            self.hb_cur_armor_off,
+        ) {
             let hb = unsafe { memory::read::<usize>(player as usize + hb_off) };
             if hb != 0 {
-                let max_hp = unsafe { memory::read::<f32>(hb + self.hb_max_health_off) };
-                let max_armor = unsafe { memory::read::<f32>(hb + self.hb_max_armor_off) };
-                let cur_hp = unsafe { memory::read::<f32>(hb + self.hb_cur_health_off) };
-                let cur_armor = unsafe { memory::read::<f32>(hb + self.hb_cur_armor_off) };
+                let max_hp = unsafe { memory::read::<f32>(hb + max_hp_off) };
+                let max_armor = unsafe { memory::read::<f32>(hb + max_armor_off) };
+                let cur_hp = unsafe { memory::read::<f32>(hb + cur_hp_off) };
+                let cur_armor = unsafe { memory::read::<f32>(hb + cur_armor_off) };
 
                 if max_hp.is_finite() && max_hp > 0.0 && cur_hp.is_finite() {
                     let max_a = if max_armor.is_finite() && max_armor > 0.0 {
