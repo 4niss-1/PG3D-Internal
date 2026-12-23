@@ -4,7 +4,6 @@ use crate::il2cpp::{GcHandle, Il2CppApi, Object};
 use crate::memory;
 
 pub(super) struct WeaponModifierBaseline {
-    object: usize,
     handle: GcHandle,
     recoil_coeff_zoom: Option<f32>,
     charge_time: Option<f32>,
@@ -28,7 +27,6 @@ impl WeaponSdk {
         let handle = api.retain_object(weapon)?;
         let base = weapon as usize;
         Some(WeaponModifierBaseline {
-            object: base,
             handle,
             recoil_coeff_zoom: self
                 .recoil_coeff_zoom
@@ -89,7 +87,7 @@ impl WeaponSdk {
 
         if baseline_state
             .as_ref()
-            .is_some_and(|previous| previous.object != weapon as usize)
+            .is_some_and(|previous| api.retained_object(previous.handle) != Some(weapon))
         {
             if let Some(previous) = baseline_state.take() {
                 self.restore_modifier_baseline(api, previous);
