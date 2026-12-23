@@ -37,11 +37,7 @@ impl WeaponSdk {
         })
     }
 
-    fn restore_modifier_baseline(
-        &self,
-        api: &Il2CppApi,
-        baseline: WeaponModifierBaseline,
-    ) {
+    fn restore_modifier_baseline(&self, api: &Il2CppApi, baseline: WeaponModifierBaseline) {
         if let Some(weapon) = api.retained_object(baseline.handle) {
             let base = weapon as usize;
             if let Some(value) = baseline.recoil_coeff_zoom {
