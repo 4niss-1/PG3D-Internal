@@ -17,6 +17,16 @@ mod il2cpp {
         pub fn class_from_name(&self, _: Image, _: &str, name: &str) -> Option<usize> {
             (name == "BonusItem").then_some(1)
         }
+        pub fn method_with_signature_and_kind(
+            &self,
+            _: usize,
+            _: &str,
+            _: &[&str],
+            _: &str,
+            _: bool,
+        ) -> Option<Method> {
+            None
+        }
         pub fn method_from_name(&self, _: usize, _: &str, _: i32) -> Option<Method> {
             None
         }
