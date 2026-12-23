@@ -115,10 +115,11 @@ cargo fmt --all -- --check
 ./scripts/check.sh
 ~~~
 
-The full metadata audit and generated-reference check use the matching [PG3D-SDK `game-revision-update` snapshot](https://github.com/theremila/PG3D-SDK/tree/game-revision-update). Clone it beside this repository:
+The full metadata audit and generated-reference check use the pinned [PG3D-SDK `game-revision-update` snapshot](https://github.com/4niss-1/PG3D-SDK/tree/game-revision-update). Clone it beside this repository and check out the revision recorded in `scripts/sdk_tools/revision.json`:
 
 ~~~sh
-git clone --branch game-revision-update https://github.com/theremila/PG3D-SDK.git ../PG3D-SDK
+git clone --branch game-revision-update https://github.com/4niss-1/PG3D-SDK.git ../PG3D-SDK
+git -C ../PG3D-SDK checkout e933d6e5491e6577578110c0263169e5ed443628
 ~~~
 
 Alternatively, set `PG3D_SDK_REPO` to that checkout. Without it, the metadata stages are reported as warnings; portable tests and the DLL build do not need the separate SDK checkout. See [SDK setup](docs/porting.md#local-dump-setup) and [architecture](docs/architecture.md) for details.
@@ -140,7 +141,7 @@ A successful compile is not proof of runtime compatibility. Game bindings and ho
 - **[theremila](https://github.com/theremila)** — Original PG3D-Internal project, foundational codebase, and early feature work. This repository continues that work and retains the original MIT license notice.
 - **[mof-22](https://github.com/mof-22/PG3D_skin_importer)** — Original skin-importer project whose image-processing logic informed the Cosmetics implementation. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **[Lancet](https://github.com/theremila/Lancet)** — External DLL injection tool used for native Windows and Linux/Proton workflows.
-- **[PG3D-SDK](https://github.com/theremila/PG3D-SDK)** — External game metadata and reference project used during SDK analysis and compatibility work.
+- **[PG3D-SDK](https://github.com/4niss-1/PG3D-SDK)** — External game metadata and reference project used during SDK analysis and compatibility work.
 - **[Rust](https://www.rust-lang.org/)** and the maintainers of the libraries listed in `Cargo.toml` — Language, tooling, and project dependencies.
 
 Pixel Gun 3D, its name, game code, and assets belong to their respective developers and rights holders. PG3D-Internal is an independent, unofficial project and is not affiliated with, endorsed by, or sponsored by them.

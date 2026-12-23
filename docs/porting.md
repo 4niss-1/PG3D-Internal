@@ -8,6 +8,7 @@ The dump, references and generation tools live in their own repository:
 
 ```sh
 git clone --branch game-revision-update https://github.com/4niss-1/PG3D-SDK.git ../PG3D-SDK
+git -C ../PG3D-SDK checkout e933d6e5491e6577578110c0263169e5ed443628
 ./scripts/check.sh
 ```
 

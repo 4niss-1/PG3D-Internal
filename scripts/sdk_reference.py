@@ -12,8 +12,9 @@ def main():
     repository = sdk_repository(ROOT)
     entrypoint = repository / 'scripts/sdk_reference.py'
     if not entrypoint.is_file():
-        raise SystemExit('PG3D-SDK checkout missing. Clone https://github.com/theremila/PG3D-SDK '
-                         'beside this project or set PG3D_SDK_REPO.')
+        raise SystemExit('PG3D-SDK checkout missing. Clone https://github.com/4niss-1/PG3D-SDK '
+                         'beside this project (at the pinned revision in scripts/sdk_tools/revision.json) '
+                         'or set PG3D_SDK_REPO.')
     raise SystemExit(subprocess.run([sys.executable, str(entrypoint), *sys.argv[1:]]).returncode)
 
 

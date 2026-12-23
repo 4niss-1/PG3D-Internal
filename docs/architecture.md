@@ -68,7 +68,7 @@ server-side reward credit. Native behavior still requires a runtime smoke test.
 ## SDK references
 
 Game metadata and its generator live in the separate
-[PG3D-SDK](https://github.com/theremila/PG3D-SDK) repository. Its `dump/DiffableCs`
+[PG3D-SDK](https://github.com/4niss-1/PG3D-SDK) repository. Its `dump/DiffableCs`
 contains published declarations; `references/index.h` indexes the complete C++17
 metadata references. Headers are not native wrappers or object layouts and are
 never linked into this DLL. Field initializer values are omitted from both forms.
