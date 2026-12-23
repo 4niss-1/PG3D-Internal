@@ -19,4 +19,3 @@ impl WeaponSdk {
         normalize_charge_time(time)
     }
 }
-
