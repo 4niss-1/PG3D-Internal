@@ -66,13 +66,23 @@ impl Il2CppApi {
         if method.is_null() { None } else { Some(method) }
     }
 
-    /// Reads `MethodInfo::methodPointer` (offset 0x0 in IL2CPP).
+    /// Reads the native entrypoint slot from the pinned x64 MethodInfo layout.
+    ///
+    /// This is not a stable exported IL2CPP API. The slot offset is therefore an
+    /// explicit ABI dependency and must remain guarded by the repository's exact
+    /// GameAssembly/global-metadata revision allowlist.
     pub fn method_pointer(&self, method: Method) -> Option<*mut c_void> {
-        if method.is_null() {
+        if method.is_null() || cfg!(not(target_pointer_width = "64")) {
             return None;
         }
-        let ptr = unsafe { *(method as *const *mut c_void) };
-        if ptr.is_null() { None } else { Some(ptr) }
+        const METHOD_INFO_METHOD_POINTER_OFFSET_X64: usize = 0;
+        let slot = unsafe {
+            (method as *const u8)
+                .add(METHOD_INFO_METHOD_POINTER_OFFSET_X64)
+                .cast::<*mut c_void>()
+        };
+        let ptr = unsafe { slot.read() };
+        (!ptr.is_null()).then_some(ptr)
     }
 }
 
