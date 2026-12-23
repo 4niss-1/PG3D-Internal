@@ -144,7 +144,17 @@ impl WeaponSdk {
             write(base, self.move_scatter_coeff_zoom, 0.0_f32);
             write(base, self.tek_koof, 0.0_f32);
             write(base, self.up_koof_fire, 0.0_f32);
+            write(base, self.down_koof_first, 0.0_f32);
+            write(base, self.down_koof, 0.0_f32);
             write(base, self.up_koof_fire_zoom, 0.0_f32);
+            write(base, self.down_koof_first_zoom, 0.0_f32);
+            write(base, self.down_koof_zoom, 0.0_f32);
+            write(base, self.instant_horizontal_move_scatter, false);
+            write(base, self.instant_vertical_move_scatter, false);
+            write(base, self.scatter_inversion, false);
+            write(base, self.instant_horizontal_move_scatter_zoom, false);
+            write(base, self.instant_vertical_move_scatter_zoom, false);
+            write(base, self.scatter_inversion_zoom, false);
             write(base, self.max_koof_zoom, 0.0_f32);
         }
         if weapon_cfg.infinite_reserve_ammo {
