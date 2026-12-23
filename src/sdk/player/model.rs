@@ -37,19 +37,11 @@ impl PlayerSdk {
         read_obj(self.control(player)?, self.sniper_shot_impulse_off)
     }
 
-    pub fn is_local_sniper_shot_impulse(
-        &self,
-        player: Object,
-        impulse: Object,
-    ) -> bool {
+    pub fn is_local_sniper_shot_impulse(&self, player: Object, impulse: Object) -> bool {
         !impulse.is_null() && self.sniper_shot_impulse(player) == Some(impulse)
     }
 
-    pub fn reset_sniper_shot_impulse(
-        &self,
-        api: &Il2CppApi,
-        impulse: Object,
-    ) -> bool {
+    pub fn reset_sniper_shot_impulse(&self, api: &Il2CppApi, impulse: Object) -> bool {
         if impulse.is_null() {
             return false;
         }
