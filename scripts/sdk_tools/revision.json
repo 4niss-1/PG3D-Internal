@@ -1,4 +1,25 @@
 {
+  "schema_version": 2,
+  "game": "Pixel Gun 3D PC Edition",
+  "sdk_repository": "4niss-1/PG3D-SDK",
+  "sdk_commit": "e933d6e5491e6577578110c0263169e5ed443628",
+  "unity_version": "6000.3.14f1",
+  "il2cpp_metadata_version": 39,
+  "abi_profile": "unity-6000.3.14f1-win64-il2cpp-v1",
+  "layout_assumptions": [
+    {
+      "id": "il2cpp-array-reference-vector-x64",
+      "source": "src/il2cpp/mod.rs",
+      "expression": "array as usize + 0x20",
+      "reason": "IL2CPP public API exposes array length/byte length but not a general reference-array element accessor; this x64 vector offset is retained only for the pinned runtime ABI."
+    },
+    {
+      "id": "il2cpp-method-info-entrypoint-x64",
+      "source": "src/il2cpp/metadata.rs",
+      "expression": "METHOD_INFO_METHOD_POINTER_OFFSET_X64: usize = 0",
+      "reason": "Native methodPointer is not exposed by a stable public API; entrypoint extraction remains an explicit MethodInfo layout dependency."
+    }
+  ],
   "files": {
     "GameAssembly.dll": "61a5daa379aaed302c2678c805e4f9e4c24c19b040d16166e2fff59999d0c46b",
     "Pixel Gun 3D_Data/il2cpp_data/Metadata/global-metadata.dat": "91a4353bd64d5d9df2501d13e7db8ccd41a39fee43b48bbfe163a2fe8d4ff3fe"
