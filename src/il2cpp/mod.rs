@@ -64,6 +64,8 @@ type FnMethodGetParamCount = unsafe extern "C" fn(Method) -> u32;
 type FnMethodGetParam = unsafe extern "C" fn(Method, u32) -> Il2CppType;
 type FnMethodGetFlags = unsafe extern "C" fn(Method, *mut u32) -> u32;
 type FnMethodGetReturnType = unsafe extern "C" fn(Method) -> Il2CppType;
+type FnMethodIsGeneric = unsafe extern "C" fn(Method) -> bool;
+type FnMethodIsInflated = unsafe extern "C" fn(Method) -> bool;
 type FnTypeGetType = unsafe extern "C" fn(Il2CppType) -> i32;
 type FnClassGetNestedTypes = unsafe extern "C" fn(Class, *mut *mut c_void) -> Class;
 type FnClassGetName = unsafe extern "C" fn(Class) -> *const i8;
@@ -98,6 +100,8 @@ pub struct Il2CppApi {
     method_get_param: Option<FnMethodGetParam>,
     method_get_flags: Option<FnMethodGetFlags>,
     method_get_return_type: Option<FnMethodGetReturnType>,
+    method_is_generic: Option<FnMethodIsGeneric>,
+    method_is_inflated: Option<FnMethodIsInflated>,
     type_get_type: Option<FnTypeGetType>,
     class_get_nested_types: Option<FnClassGetNestedTypes>,
     class_get_name: Option<FnClassGetName>,
@@ -167,6 +171,8 @@ impl Il2CppApi {
             method_get_param: opt_sym!("il2cpp_method_get_param", FnMethodGetParam),
             method_get_flags: opt_sym!("il2cpp_method_get_flags", FnMethodGetFlags),
             method_get_return_type: opt_sym!("il2cpp_method_get_return_type", FnMethodGetReturnType),
+            method_is_generic: opt_sym!("il2cpp_method_is_generic", FnMethodIsGeneric),
+            method_is_inflated: opt_sym!("il2cpp_method_is_inflated", FnMethodIsInflated),
             type_get_type: opt_sym!("il2cpp_type_get_type", FnTypeGetType),
             class_get_nested_types: opt_sym!("il2cpp_class_get_nested_types", FnClassGetNestedTypes),
             class_get_name: opt_sym!("il2cpp_class_get_name", FnClassGetName),
