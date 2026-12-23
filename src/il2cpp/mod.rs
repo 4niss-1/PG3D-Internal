@@ -53,6 +53,21 @@ type FnTypeGetObject = unsafe extern "C" fn(Il2CppType) -> Object;
 type FnClassValueSize = unsafe extern "C" fn(Class, *mut u32) -> i32;
 type FnFree = unsafe extern "C" fn(*mut c_void);
 type FnStringNew = unsafe extern "C" fn(*const i8) -> Object;
+type FnObjectGetClass = unsafe extern "C" fn(Object) -> Class;
+type FnObjectGetVirtualMethod = unsafe extern "C" fn(Object, Method) -> Method;
+type FnClassGetParent = unsafe extern "C" fn(Class) -> Class;
+type FnClassGetMethods = unsafe extern "C" fn(Class, *mut *mut c_void) -> Method;
+type FnMethodGetName = unsafe extern "C" fn(Method) -> *const i8;
+type FnMethodGetParamCount = unsafe extern "C" fn(Method) -> u32;
+type FnMethodGetParam = unsafe extern "C" fn(Method, u32) -> Il2CppType;
+type FnMethodGetFlags = unsafe extern "C" fn(Method, *mut u32) -> u32;
+type FnMethodGetReturnType = unsafe extern "C" fn(Method) -> Il2CppType;
+type FnTypeGetType = unsafe extern "C" fn(Il2CppType) -> i32;
+type FnClassGetNestedTypes = unsafe extern "C" fn(Class, *mut *mut c_void) -> Class;
+type FnClassGetName = unsafe extern "C" fn(Class) -> *const i8;
+type FnStringLength = unsafe extern "C" fn(Object) -> i32;
+type FnStringChars = unsafe extern "C" fn(Object) -> *const u16;
+type FnArrayGetByteLength = unsafe extern "C" fn(Object) -> u32;
 
 pub struct Il2CppApi {
     domain_get: FnDomainGet,
@@ -70,6 +85,21 @@ pub struct Il2CppApi {
     runtime_invoke: FnRuntimeInvoke,
     object_unbox: FnObjectUnbox,
     array_length: FnArrayLength,
+    object_get_class: Option<FnObjectGetClass>,
+    object_get_virtual_method: Option<FnObjectGetVirtualMethod>,
+    class_get_parent: Option<FnClassGetParent>,
+    class_get_methods: Option<FnClassGetMethods>,
+    method_get_name: Option<FnMethodGetName>,
+    method_get_param_count: Option<FnMethodGetParamCount>,
+    method_get_param: Option<FnMethodGetParam>,
+    method_get_flags: Option<FnMethodGetFlags>,
+    method_get_return_type: Option<FnMethodGetReturnType>,
+    type_get_type: Option<FnTypeGetType>,
+    class_get_nested_types: Option<FnClassGetNestedTypes>,
+    class_get_name: Option<FnClassGetName>,
+    string_length: Option<FnStringLength>,
+    string_chars: Option<FnStringChars>,
+    array_get_byte_length: Option<FnArrayGetByteLength>,
     gc_new: unsafe extern "C" fn(Object, bool) -> GcHandle,
     gc_target: unsafe extern "C" fn(GcHandle) -> Object,
     gc_free: unsafe extern "C" fn(GcHandle),
@@ -122,6 +152,21 @@ impl Il2CppApi {
             runtime_invoke: sym!("il2cpp_runtime_invoke", FnRuntimeInvoke),
             object_unbox: sym!("il2cpp_object_unbox", FnObjectUnbox),
             array_length: sym!("il2cpp_array_length", FnArrayLength),
+            object_get_class: opt_sym!("il2cpp_object_get_class", FnObjectGetClass),
+            object_get_virtual_method: opt_sym!("il2cpp_object_get_virtual_method", FnObjectGetVirtualMethod),
+            class_get_parent: opt_sym!("il2cpp_class_get_parent", FnClassGetParent),
+            class_get_methods: opt_sym!("il2cpp_class_get_methods", FnClassGetMethods),
+            method_get_name: opt_sym!("il2cpp_method_get_name", FnMethodGetName),
+            method_get_param_count: opt_sym!("il2cpp_method_get_param_count", FnMethodGetParamCount),
+            method_get_param: opt_sym!("il2cpp_method_get_param", FnMethodGetParam),
+            method_get_flags: opt_sym!("il2cpp_method_get_flags", FnMethodGetFlags),
+            method_get_return_type: opt_sym!("il2cpp_method_get_return_type", FnMethodGetReturnType),
+            type_get_type: opt_sym!("il2cpp_type_get_type", FnTypeGetType),
+            class_get_nested_types: opt_sym!("il2cpp_class_get_nested_types", FnClassGetNestedTypes),
+            class_get_name: opt_sym!("il2cpp_class_get_name", FnClassGetName),
+            string_length: opt_sym!("il2cpp_string_length", FnStringLength),
+            string_chars: opt_sym!("il2cpp_string_chars", FnStringChars),
+            array_get_byte_length: opt_sym!("il2cpp_array_get_byte_length", FnArrayGetByteLength),
             gc_new: sym!(
                 "il2cpp_gchandle_new",
                 unsafe extern "C" fn(Object, bool) -> GcHandle
@@ -230,10 +275,7 @@ impl Il2CppApi {
         if object.is_null() {
             return None;
         }
-        let module = memory::get_module_handle("GameAssembly.dll")?;
-        let get: unsafe extern "C" fn(Object) -> Class =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_object_get_class")?) };
-        let class = unsafe { get(object) };
+        let class = unsafe { (self.object_get_class?)(object) };
         (!class.is_null()).then_some(class)
     }
 
