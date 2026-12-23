@@ -94,7 +94,7 @@ impl WeaponSdk {
     fn is_bazooka(&self, _: Object) -> bool {
         false
     }
-    fn apply_mods(&self, weapon: Object, _: &WeaponConfig, _: &PlayerConfig) {
+    fn apply_mods(&self, _: &(), weapon: Object, _: &WeaponConfig, _: &PlayerConfig) {
         EVENTS.lock().unwrap().push(("modify", weapon as usize));
     }
     fn set_double_jump(&self, _: Object, _: bool) {}
@@ -191,7 +191,8 @@ fn weapon_modifiers_only_touch_local_weapon_and_preserve_original_updates() {
         [
             ("observe", 0),
             ("modify", local as usize),
-            ("original", local as usize)
+            ("original", local as usize),
+            ("modify", local as usize)
         ]
     );
     EVENTS.lock().unwrap().clear();
