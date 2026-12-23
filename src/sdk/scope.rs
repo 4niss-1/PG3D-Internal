@@ -24,9 +24,13 @@ impl ScopeSdk {
         let control = api.class_from_name(image, "", "FirstPersonControlSharp")?;
         Some(Self {
             sensitivity_ptr: api
-                .method_with_signature(camera, "与万丄上丛丏丆东业", &[])
+                .method_with_signature_and_kind(
+                    camera, "与万丄上丛丏丆东业", &[], "System.Single", false
+                )
                 .and_then(|m| api.method_pointer(m)),
-            sensitivity_factor: api.method_with_signature(camera, "丅丈丘丅丞下三丒与", &[]),
+            sensitivity_factor: api.method_with_signature_and_kind(
+                camera, "丅丈丘丅丞下三丒与", &[], "System.Single", false
+            ),
             camera_control: api.field_offset(camera, "丙一丌七丙不三丄丑"),
             control_player: api.field_offset(control, "_moveC"),
         })
