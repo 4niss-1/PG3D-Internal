@@ -4,28 +4,26 @@ pub(super) const DETOURS: [FnEmission; EMISSION_COUNT] =
     [normal, legacy, railgun, shocker, charged, effect, area];
 
 fn can_repeat(h: &HookState, player: Object, weapon: Object) -> bool {
-    INSTALLED.load(Ordering::Acquire)
-        && !h.action_cleanup_requested.load(Ordering::Acquire)
-        && !is_menu_open()
-        && commands::burst_count() > 1
-        && h.runtime
-            .api()
-            .zip(h.runtime.sdk())
-            .is_some_and(|(api, sdk)| {
-                sdk.player.is_local_with(api, player)
-                    && !sdk.player.is_dead(api, player)
-                    && sdk.weapon.ammo_in_clip(weapon).is_some_and(|ammo| ammo > 0)
-                    && {
-                        let category = sdk.weapon.category(weapon);
-                        let aim = config::global().read().aim.resolve(category).profile;
-                        aim.is_rage() || aim.is_auto_fire()
-                    }
-                    && sdk
-                        .player
-                        .equipped_weapon(api, player)
-                        .or_else(|| sdk.player.current_weapon(player))
-                        == Some(weapon)
-            })
+    if !INSTALLED.load(Ordering::Acquire)
+        || h.action_cleanup_requested.load(Ordering::Acquire)
+        || is_menu_open()
+        || weapon.is_null()
+    {
+        return false;
+    }
+    let Some((api, sdk)) = h.runtime.api().zip(h.runtime.sdk()) else {
+        return false;
+    };
+    crate::core::multi_shot::repeat_eligible(
+        commands::burst_count(),
+        sdk.player.is_local_with(api, player),
+        !sdk.player.is_dead(api, player),
+        sdk.weapon.ammo_in_clip(weapon).is_some_and(|ammo| ammo > 0),
+        sdk.player
+            .equipped_weapon(api, player)
+            .or_else(|| sdk.player.current_weapon(player))
+            == Some(weapon),
+    )
 }
 
 /// Re-applies weapon and player modifiers synchronously before each multi-shot shot
