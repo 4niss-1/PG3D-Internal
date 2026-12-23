@@ -139,6 +139,22 @@ impl PlayerSdk {
         let game_object_cls = api
             .find_image(api.domain_get(), "UnityEngine.CoreModule")
             .and_then(|img| api.class_from_name(img, "UnityEngine", "GameObject"));
+        let sniper_shot_impulse_off =
+            control_cls.and_then(|class| api.field_offset_by_type(class, "SniperShotImpulse"));
+        let sniper_shot_impulse_reset =
+            method_sig(sniper_shot_impulse_cls, "Reset", &[], "System.Void", false);
+        let sniper_shot_impulse_update_ptr =
+            if sniper_shot_impulse_off.is_some() && sniper_shot_impulse_reset.is_some() {
+                method_ptr_sig(
+                    sniper_shot_impulse_cls,
+                    "Update",
+                    &[],
+                    "System.Void",
+                    false,
+                )
+            } else {
+                None
+            };
 
         let sdk = Self {
             update_ptr,
@@ -245,22 +261,9 @@ impl PlayerSdk {
             hb_cur_health_off: field_sig(hb_cls, "不丅不丁与丛与丗丕", "System.Single", false),
             hb_cur_armor_off: field_sig(hb_cls, "七与丆丕业世七业与", "System.Single", false),
             control_off: field(skin_cls, "firstPersonControl"),
-            sniper_shot_impulse_off: control_cls
-                .and_then(|class| api.field_offset_by_type(class, "SniperShotImpulse")),
-            sniper_shot_impulse_reset: method_sig(
-                sniper_shot_impulse_cls,
-                "Reset",
-                &[],
-                "System.Void",
-                false,
-            ),
-            sniper_shot_impulse_update_ptr: method_ptr_sig(
-                sniper_shot_impulse_cls,
-                "Update",
-                &[],
-                "System.Void",
-                false,
-            ),
+            sniper_shot_impulse_off,
+            sniper_shot_impulse_reset,
+            sniper_shot_impulse_update_ptr,
             character_off: field(skin_cls, "character"),
             camera_off: field(control_cls, "playerCamera"),
             jump_up_mult_off: field(control_cls, "jumpUpMultiplier"),
