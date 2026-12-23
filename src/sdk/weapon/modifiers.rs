@@ -1,7 +1,14 @@
 use super::WeaponSdk;
 use crate::config::{PlayerConfig, WeaponConfig};
-use crate::il2cpp::Object;
+use crate::il2cpp::{GcHandle, Il2CppApi, Object};
 use crate::memory;
+
+pub(super) struct WeaponModifierBaseline {
+    object: usize,
+    handle: GcHandle,
+    recoil_coeff_zoom: Option<f32>,
+    charge_time: Option<f32>,
+}
 
 fn write<T>(base: usize, offset: Option<usize>, val: T) {
     if let Some(off) = offset {
@@ -10,15 +17,109 @@ fn write<T>(base: usize, offset: Option<usize>, val: T) {
 }
 
 impl WeaponSdk {
+    fn capture_modifier_baseline(
+        &self,
+        api: &Il2CppApi,
+        weapon: Object,
+    ) -> Option<WeaponModifierBaseline> {
+        if self.recoil_coeff_zoom.is_none() && self.charge_time.is_none() {
+            return None;
+        }
+        let handle = api.retain_object(weapon)?;
+        let base = weapon as usize;
+        Some(WeaponModifierBaseline {
+            object: base,
+            handle,
+            recoil_coeff_zoom: self
+                .recoil_coeff_zoom
+                .map(|offset| unsafe { memory::read::<f32>(base + offset) }),
+            charge_time: self
+                .charge_time
+                .map(|offset| unsafe { memory::read::<f32>(base + offset) }),
+        })
+    }
+
+    fn restore_modifier_baseline(
+        &self,
+        api: &Il2CppApi,
+        baseline: WeaponModifierBaseline,
+    ) {
+        if let Some(weapon) = api.retained_object(baseline.handle) {
+            let base = weapon as usize;
+            if let Some(value) = baseline.recoil_coeff_zoom {
+                write(base, self.recoil_coeff_zoom, value);
+            }
+            if let Some(value) = baseline.charge_time {
+                write(base, self.charge_time, value);
+            }
+        }
+        api.release_object(baseline.handle);
+    }
+
+    /// Restores the captured recoil/charge values and releases the retained weapon.
+    /// Call on Unity's main thread during feature teardown.
+    pub fn restore_mods(&self, api: &Il2CppApi) {
+        if let Some(baseline) = self.modifier_baseline.lock().take() {
+            self.restore_modifier_baseline(api, baseline);
+        }
+    }
+
     pub fn set_double_jump(&self, weapon: Object, enabled: bool) {
         write(weapon as usize, self.is_double_jump, enabled);
     }
 
-    /// Applies enabled weapon and player-attribute modifiers to a live weapon.
-    pub fn apply_mods(&self, weapon: Object, weapon_cfg: &WeaponConfig, player_cfg: &PlayerConfig) {
+    /// Applies the current modifiers and restores recoil/charge fields when toggled off.
+    /// A GC handle keeps the baseline object valid across weapon switches.
+    pub fn apply_mods(
+        &self,
+        api: &Il2CppApi,
+        weapon: Object,
+        weapon_cfg: &WeaponConfig,
+        player_cfg: &PlayerConfig,
+    ) {
+        let requested = weapon_cfg.no_recoil || weapon_cfg.instant_charge;
+        let mut baseline_state = self.modifier_baseline.lock();
+
         if weapon.is_null() {
+            if let Some(previous) = baseline_state.take() {
+                self.restore_modifier_baseline(api, previous);
+            }
             return;
         }
+
+        if baseline_state
+            .as_ref()
+            .is_some_and(|previous| previous.object != weapon as usize)
+        {
+            if let Some(previous) = baseline_state.take() {
+                self.restore_modifier_baseline(api, previous);
+            }
+        }
+
+        if requested && baseline_state.is_none() {
+            *baseline_state = self.capture_modifier_baseline(api, weapon);
+        }
+
+        if requested {
+            if let Some(baseline) = baseline_state.as_ref() {
+                let target = api.retained_object(baseline.handle).unwrap_or(weapon);
+                let base = target as usize;
+                if weapon_cfg.no_recoil {
+                    write(base, self.recoil_coeff_zoom, 0.0_f32);
+                } else if let Some(value) = baseline.recoil_coeff_zoom {
+                    write(base, self.recoil_coeff_zoom, value);
+                }
+
+                if weapon_cfg.instant_charge {
+                    write(base, self.charge_time, 0.0_f32);
+                } else if let Some(value) = baseline.charge_time {
+                    write(base, self.charge_time, value);
+                }
+            }
+        } else if let Some(previous) = baseline_state.take() {
+            self.restore_modifier_baseline(api, previous);
+        }
+
         let base = weapon as usize;
 
         if weapon_cfg.no_spread {
@@ -31,13 +132,6 @@ impl WeaponSdk {
             write(base, self.up_koof_fire, 0.0_f32);
             write(base, self.up_koof_fire_zoom, 0.0_f32);
             write(base, self.max_koof_zoom, 0.0_f32);
-        }
-        if weapon_cfg.no_recoil {
-            write(base, self.recoil_coeff_zoom, 0.0_f32);
-        }
-        if weapon_cfg.instant_charge {
-            write(base, self.charge_time, 0.0_f32);
-            write(base, self.slowdown_charge_time, 0.0_f32);
         }
         if weapon_cfg.infinite_reserve_ammo {
             write(base, self.is_unlimited_ammo, true);
