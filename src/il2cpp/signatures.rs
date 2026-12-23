@@ -1,58 +1,57 @@
 use super::{Class, Il2CppApi, Il2CppType, Method};
-use crate::memory;
-use std::{
-    ffi::{CStr, c_void},
-    mem::transmute,
-};
+use std::ffi::CStr;
 
 impl Il2CppApi {
+    fn type_name_matches(&self, ty: Il2CppType, expected: &str) -> bool {
+        if ty.is_null() {
+            return false;
+        }
+        let (Some(get_name), Some(free)) = (Some(self.type_get_name), self.free) else {
+            return false;
+        };
+        let actual = unsafe { get_name(ty) };
+        if actual.is_null() {
+            return false;
+        }
+        let matches = unsafe { CStr::from_ptr(actual) }.to_bytes() == expected.as_bytes();
+        unsafe { free(actual.cast_mut().cast()) };
+        matches
+    }
+
     /// Returns the IL2CPP MethodAttributes.Static flag for a resolved method.
     pub fn method_is_static(&self, method: Method) -> Option<bool> {
         if method.is_null() {
             return None;
         }
-        let module = memory::get_module_handle("GameAssembly.dll")?;
-        let get_flags: unsafe extern "C" fn(Method, *mut u32) -> u32 =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_method_get_flags")?) };
+        let get_flags = self.method_get_flags?;
         let mut implementation_flags = 0_u32;
         let flags = unsafe { get_flags(method, &mut implementation_flags) };
         Some(flags & 0x0010 != 0)
     }
-}
 
-impl Il2CppApi {
-    /// Bind only an overload whose runtime parameter types match the call ABI.
-    /// In particular, generic GetComponentInParent(bool) is not the Type overload.
+    /// Bind a unique overload by exact parameter type names.
+    ///
+    /// Search starts at the supplied class and walks its parents. More than one
+    /// exact candidate on the same declaring class is ambiguous and fails closed.
     pub fn method_with_signature(
         &self,
         class: Class,
         name: &str,
         parameters: &[&str],
     ) -> Option<Method> {
-        let module = memory::get_module_handle("GameAssembly.dll")?;
-        let methods: unsafe extern "C" fn(Class, *mut *mut c_void) -> Method = unsafe {
-            transmute(memory::get_proc_address(
-                module,
-                "il2cpp_class_get_methods",
-            )?)
-        };
-        let parent: unsafe extern "C" fn(Class) -> Class =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_class_get_parent")?) };
-        let method_name: unsafe extern "C" fn(Method) -> *const i8 =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_method_get_name")?) };
-        let count: unsafe extern "C" fn(Method) -> u32 = unsafe {
-            transmute(memory::get_proc_address(
-                module,
-                "il2cpp_method_get_param_count",
-            )?)
-        };
-        let parameter: unsafe extern "C" fn(Method, u32) -> Il2CppType =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_method_get_param")?) };
-        let free: unsafe extern "C" fn(*mut c_void) =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_free")?) };
+        if class.is_null() {
+            return None;
+        }
+        let methods = self.class_get_methods?;
+        let parent = self.class_get_parent?;
+        let method_name = self.method_get_name?;
+        let count = self.method_get_param_count?;
+        let parameter = self.method_get_param?;
+
         let mut current = class;
         while !current.is_null() {
             let mut iter = std::ptr::null_mut();
+            let mut candidate = None;
             loop {
                 let method = unsafe { methods(current, &mut iter) };
                 if method.is_null() {
@@ -65,28 +64,42 @@ impl Il2CppApi {
                 {
                     continue;
                 }
+
                 let matches = parameters.iter().enumerate().all(|(index, expected)| {
                     let ty = unsafe { parameter(method, index as u32) };
-                    if ty.is_null() {
-                        return false;
-                    }
-                    let actual = unsafe { (self.type_get_name)(ty) };
-                    if actual.is_null() {
-                        return false;
-                    }
-                    let matches =
-                        unsafe { CStr::from_ptr(actual) }.to_bytes() == expected.as_bytes();
-                    unsafe {
-                        free(actual.cast_mut().cast());
-                    }
-                    matches
+                    self.type_name_matches(ty, expected)
                 });
                 if matches {
-                    return Some(method);
+                    if candidate.is_some() {
+                        return None;
+                    }
+                    candidate = Some(method);
                 }
+            }
+            if candidate.is_some() {
+                return candidate;
             }
             current = unsafe { parent(current) };
         }
         None
+    }
+
+    /// Bind by parameter types, return type, and static/instance classification.
+    pub fn method_with_signature_and_kind(
+        &self,
+        class: Class,
+        name: &str,
+        parameters: &[&str],
+        return_type: &str,
+        is_static: bool,
+    ) -> Option<Method> {
+        let method = self.method_with_signature(class, name, parameters)?;
+        let return_ty = self.method_return_type(method)?;
+        if !self.type_name_matches(return_ty, return_type)
+            || self.method_is_static(method)? != is_static
+        {
+            return None;
+        }
+        Some(method)
     }
 }
