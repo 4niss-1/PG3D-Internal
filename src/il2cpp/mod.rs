@@ -39,6 +39,8 @@ type FnClassFromName = unsafe extern "C" fn(Image, *const i8, *const i8) -> Clas
 type FnClassGetFieldFromName = unsafe extern "C" fn(Class, *const i8) -> Field;
 type FnClassGetFields = unsafe extern "C" fn(Class, *mut *mut c_void) -> Field;
 type FnFieldGetOffset = unsafe extern "C" fn(Field) -> usize;
+type FnFieldGetFlags = unsafe extern "C" fn(Field) -> u32;
+type FnFieldGetParent = unsafe extern "C" fn(Field) -> Class;
 type FnFieldGetType = unsafe extern "C" fn(Field) -> Il2CppType;
 type FnTypeGetName = unsafe extern "C" fn(Il2CppType) -> *const i8;
 type FnClassGetMethodFromName = unsafe extern "C" fn(Class, *const i8, i32) -> Method;
@@ -79,6 +81,8 @@ pub struct Il2CppApi {
     class_get_field_from_name: FnClassGetFieldFromName,
     class_get_fields: FnClassGetFields,
     field_get_offset: FnFieldGetOffset,
+    field_get_flags: Option<FnFieldGetFlags>,
+    field_get_parent: Option<FnFieldGetParent>,
     field_get_type: FnFieldGetType,
     type_get_name: FnTypeGetName,
     class_get_method_from_name: FnClassGetMethodFromName,
@@ -143,6 +147,8 @@ impl Il2CppApi {
             ),
             class_get_fields: sym!("il2cpp_class_get_fields", FnClassGetFields),
             field_get_offset: sym!("il2cpp_field_get_offset", FnFieldGetOffset),
+            field_get_flags: opt_sym!("il2cpp_field_get_flags", FnFieldGetFlags),
+            field_get_parent: opt_sym!("il2cpp_field_get_parent", FnFieldGetParent),
             field_get_type: sym!("il2cpp_field_get_type", FnFieldGetType),
             type_get_name: sym!("il2cpp_type_get_name", FnTypeGetName),
             class_get_method_from_name: sym!(
