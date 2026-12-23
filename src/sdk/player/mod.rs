@@ -145,13 +145,7 @@ impl PlayerSdk {
             method_sig(sniper_shot_impulse_cls, "Reset", &[], "System.Void", false);
         let sniper_shot_impulse_update_ptr =
             if sniper_shot_impulse_off.is_some() && sniper_shot_impulse_reset.is_some() {
-                method_ptr_sig(
-                    sniper_shot_impulse_cls,
-                    "Update",
-                    &[],
-                    "System.Void",
-                    false,
-                )
+                method_ptr_sig(sniper_shot_impulse_cls, "Update", &[], "System.Void", false)
             } else {
                 None
             };
