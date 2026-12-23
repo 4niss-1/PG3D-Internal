@@ -163,18 +163,30 @@ impl Il2CppApi {
             object_unbox: sym!("il2cpp_object_unbox", FnObjectUnbox),
             array_length: sym!("il2cpp_array_length", FnArrayLength),
             object_get_class: opt_sym!("il2cpp_object_get_class", FnObjectGetClass),
-            object_get_virtual_method: opt_sym!("il2cpp_object_get_virtual_method", FnObjectGetVirtualMethod),
+            object_get_virtual_method: opt_sym!(
+                "il2cpp_object_get_virtual_method",
+                FnObjectGetVirtualMethod
+            ),
             class_get_parent: opt_sym!("il2cpp_class_get_parent", FnClassGetParent),
             class_get_methods: opt_sym!("il2cpp_class_get_methods", FnClassGetMethods),
             method_get_name: opt_sym!("il2cpp_method_get_name", FnMethodGetName),
-            method_get_param_count: opt_sym!("il2cpp_method_get_param_count", FnMethodGetParamCount),
+            method_get_param_count: opt_sym!(
+                "il2cpp_method_get_param_count",
+                FnMethodGetParamCount
+            ),
             method_get_param: opt_sym!("il2cpp_method_get_param", FnMethodGetParam),
             method_get_flags: opt_sym!("il2cpp_method_get_flags", FnMethodGetFlags),
-            method_get_return_type: opt_sym!("il2cpp_method_get_return_type", FnMethodGetReturnType),
+            method_get_return_type: opt_sym!(
+                "il2cpp_method_get_return_type",
+                FnMethodGetReturnType
+            ),
             method_is_generic: opt_sym!("il2cpp_method_is_generic", FnMethodIsGeneric),
             method_is_inflated: opt_sym!("il2cpp_method_is_inflated", FnMethodIsInflated),
             type_get_type: opt_sym!("il2cpp_type_get_type", FnTypeGetType),
-            class_get_nested_types: opt_sym!("il2cpp_class_get_nested_types", FnClassGetNestedTypes),
+            class_get_nested_types: opt_sym!(
+                "il2cpp_class_get_nested_types",
+                FnClassGetNestedTypes
+            ),
             class_get_name: opt_sym!("il2cpp_class_get_name", FnClassGetName),
             string_length: opt_sym!("il2cpp_string_length", FnStringLength),
             string_chars: opt_sym!("il2cpp_string_chars", FnStringChars),
