@@ -148,11 +148,7 @@ impl CustomSkinSyncSdk {
         let mut id = request.id;
         // IL2CPP runtime_invoke expects reference-type arguments as the
         // managed object pointer itself; value types are passed by address.
-        let mut args = [
-            (&mut id as *mut i64).cast(),
-            name,
-            skin,
-        ];
+        let mut args = [(&mut id as *mut i64).cast(), name, skin];
         crate::core::diagnostics::record_event(|| {
             format!(
                 "[sdk.custom_skin_sync] invoking exact game updater; id={} name_bytes={} skin_bytes={}",
