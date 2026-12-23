@@ -17,38 +17,106 @@ def digest(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
+BINDING_CALLS = (
+    "class_from_name",
+    "nested_class",
+    "field_from_name",
+    "field_offset",
+    "field_with_type_and_kind",
+    "field_offset_with_type_and_kind",
+    "field_offset_by_type",
+    "method_from_name",
+    "method_with_signature",
+    "method_with_signature_and_kind",
+    # Small local wrappers used by SDK resolver modules.
+    "field",
+    "off",
+    "method",
+    "method_sig",
+    "method_ptr_sig",
+)
+BINDING_CALL_PATTERN = re.compile(
+    r"\b(?:" + "|".join(map(re.escape, BINDING_CALLS)) + r")\s*\("
+)
+RUST_STRING_PATTERN = re.compile(r'"((?:\\.|[^"\\])*)"')
+
+
+def binding_string_literals(source):
+    """Yield string literals inside known managed-binding calls only."""
+    for call in BINDING_CALL_PATTERN.finditer(source):
+        index = call.end()
+        depth = 1
+        in_string = False
+        escaped = False
+        while index < len(source) and depth:
+            char = source[index]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+            else:
+                if char == '"':
+                    in_string = True
+                elif char == "(":
+                    depth += 1
+                elif char == ")":
+                    depth -= 1
+            index += 1
+        if depth:
+            continue
+        arguments = source[call.end():index - 1]
+        for literal in RUST_STRING_PATTERN.finditer(arguments):
+            value = literal.group(1)
+            if re.search(r"[\u4e00-\u9fff]", value):
+                yield value, source.count("\n", 0, call.start()) + 1
+
+
 def check_symbols(sdk, dump):
+    """Check obfuscated names used by runtime-binding calls, not log/UI text."""
     wanted = {}
-    for path in sdk.rglob('*.rs'):
-        for number, line in enumerate(path.read_text().splitlines(), 1):
-            if line.lstrip().startswith('//'):
-                continue
-            for name in re.findall(r'"([^"\n]*)"', line):
-                if re.search('[\u4e00-\u9fff]', name):
-                    wanted.setdefault(name, []).append((path, number))
+    for path in sdk.rglob("*.rs"):
+        source = path.read_text()
+        for name, number in binding_string_literals(source):
+            wanted.setdefault(name, []).append((path, number))
+
     remaining = set(wanted)
     by_symbol = {}
     for name in wanted:
-        namespace, separator, leaf = name.rpartition('.')
+        namespace, separator, leaf = name.rpartition(".")
         by_symbol.setdefault(leaf if separator else name, []).append((name, namespace))
     if not by_symbol:
         return []
-    pattern = re.compile(r'(?<!\w)(?:' + '|'.join(
-        re.escape(symbol) for symbol in sorted(by_symbol, key=len, reverse=True)
-    ) + r')(?!\w)')
-    for path in dump.rglob('*.cs'):
-        source = path.read_text(errors='replace')
+
+    pattern = re.compile(
+        r"(?<!\w)(?:"
+        + "|".join(
+            re.escape(symbol) for symbol in sorted(by_symbol, key=len, reverse=True)
+        )
+        + r")(?!\w)"
+    )
+    for path in dump.rglob("*.cs"):
+        source = path.read_text(errors="replace")
         for match in pattern.finditer(source):
             for name, namespace in by_symbol[match.group()]:
-                if name in remaining and (not namespace or re.search(
-                    r'namespace\s+' + re.escape(namespace) + r'\s*[;{]', source
-                )):
+                if name in remaining and (
+                    not namespace
+                    or re.search(
+                        r"namespace\s+" + re.escape(namespace) + r"\s*[;{]",
+                        source,
+                    )
+                ):
                     remaining.remove(name)
         if not remaining:
             break
-    return [f'{path}:{line}: managed symbol absent from current dump: {name}'
-            for name in sorted(remaining) for path, line in wanted[name]]
 
+    return [
+        f"{path}:{line}: managed symbol absent from current dump: {name}"
+        for name in sorted(remaining)
+        for path, line in wanted[name]
+    ]
 def check_contracts(root, contracts, dump_root=None):
     dump_root = dump_root if dump_root is not None else root / 'dump/DiffableCs'
     errors = []
