@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Reject obsolete managed names and an installed binary outside the SDK revision."""
+"""Validate managed symbols, binding contracts, runtime layout assumptions, and SDK identity."""
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
+
 from sdk_tools.paths import sdk_repository
 
 ROOT = Path(__file__).resolve().parents[1]
+OFFSET_PATTERN = re.compile(r'\\+\\s*0x[0-9a-fA-F]+|\\bunwrap_or\\s*\\(\\s*0x[0-9a-fA-F]+')
 
 def digest(path):
     with path.open('rb') as stream:
@@ -19,8 +22,8 @@ def check_symbols(sdk, dump):
         for number, line in enumerate(path.read_text().splitlines(), 1):
             if line.lstrip().startswith('//'):
                 continue
-            for name in re.findall(r'"([^"\n]*)"', line):
-                if re.search('[\u4e00-\u9fff]', name):
+            for name in re.findall(r'"([^"\\n]*)"', line):
+                if re.search('[\\u4e00-\\u9fff]', name):
                     wanted.setdefault(name, []).append((path, number))
     remaining = set(wanted)
     by_symbol = {}
@@ -29,15 +32,15 @@ def check_symbols(sdk, dump):
         by_symbol.setdefault(leaf if separator else name, []).append((name, namespace))
     if not by_symbol:
         return []
-    pattern = re.compile(r'(?<!\w)(?:' + '|'.join(
+    pattern = re.compile(r'(?<!\\w)(?:' + '|'.join(
         re.escape(symbol) for symbol in sorted(by_symbol, key=len, reverse=True)
-    ) + r')(?!\w)')
+    ) + r')(?!\\w)')
     for path in dump.rglob('*.cs'):
         source = path.read_text(errors='replace')
         for match in pattern.finditer(source):
             for name, namespace in by_symbol[match.group()]:
                 if name in remaining and (not namespace or re.search(
-                    r'namespace\s+' + re.escape(namespace) + r'\s*[;{]', source
+                    r'namespace\\s+' + re.escape(namespace) + r'\\s*[;{]', source
                 )):
                     remaining.remove(name)
         if not remaining:
@@ -52,7 +55,7 @@ def check_contracts(root, contracts, dump_root=None):
         source = root / contract['source']
         dump = dump_root / contract['dump']
         literal = '"' + contract['member'] + '"'
-        if literal not in source.read_text():
+        if not source.is_file() or literal not in source.read_text():
             errors.append(f"{source}: {contract['role']} binding differs from its verified contract")
         if not dump.is_file():
             errors.append(f"{dump}: {contract['role']} declaring type is absent from current dump")
@@ -61,8 +64,60 @@ def check_contracts(root, contracts, dump_root=None):
             errors.append(f"{dump}: {contract['role']} declaring type/signature differs from its verified contract")
     return errors
 
+def check_sdk_checkout(repository, expected_commit):
+    errors = []
+    if not expected_commit or not re.fullmatch(r'[0-9a-f]{40}', expected_commit):
+        return ['SDK commit pin is missing or is not a full 40-character commit SHA']
+    head = subprocess.run(
+        ['git', 'rev-parse', 'HEAD'], cwd=repository, capture_output=True, text=True
+    )
+    if head.returncode != 0:
+        return [f'{repository}: SDK checkout is not a readable Git repository']
+    actual = head.stdout.strip()
+    if actual != expected_commit:
+        errors.append(f'{repository}: expected SDK commit {expected_commit}, found {actual}')
+    status = subprocess.run(
+        ['git', 'status', '--porcelain', '--untracked-files=no'],
+        cwd=repository, capture_output=True, text=True
+    )
+    if status.returncode != 0:
+        errors.append(f'{repository}: could not inspect SDK working-tree status')
+    elif status.stdout.strip():
+        errors.append(f'{repository}: SDK checkout has modified tracked files')
+    return errors
 
-def format_finding_summary(symbol_errors, contract_errors, revision_errors):
+def check_layout_assumptions(root, assumptions):
+    errors = []
+    allowed = set()
+    for assumption in assumptions:
+        source = assumption.get('source', '')
+        expression = assumption.get('expression', '')
+        path = root / source
+        if not source or not expression or not path.is_file():
+            errors.append(f'{source}: declared runtime layout assumption is incomplete or its source is missing')
+            continue
+        if expression not in path.read_text():
+            errors.append(f'{source}: declared runtime layout assumption changed: {assumption.get("id", expression)}')
+            continue
+        allowed.add((source, expression))
+    for path in (root / 'src').rglob('*.rs'):
+        relative = path.relative_to(root).as_posix()
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            stripped = line.strip()
+            if stripped.startswith('//'):
+                continue
+            matches = list(OFFSET_PATTERN.finditer(line))
+            for match in matches:
+                expression = match.group(0).strip()
+                if not any(source == relative and expression in allowed_expression
+                           for source, allowed_expression in allowed):
+                    errors.append(
+                        f'{relative}:{number}: unregistered hardcoded object/layout offset: {expression}'
+                    )
+    return errors
+
+def format_finding_summary(symbol_errors, contract_errors, revision_errors, layout_errors=None):
+    layout_errors = layout_errors or []
     absent_symbols = len(symbol_errors)
     absent_types = sum(
         'declaring type is absent from current dump' in error
@@ -70,12 +125,14 @@ def format_finding_summary(symbol_errors, contract_errors, revision_errors):
     )
     contract_diffs = len(contract_errors) - absent_types
     revision_mismatches = len(revision_errors)
-    total = absent_symbols + contract_diffs + absent_types + revision_mismatches
+    layout_mismatches = len(layout_errors)
+    total = absent_symbols + contract_diffs + absent_types + revision_mismatches + layout_mismatches
     categories = (
         (absent_symbols, 'absent symbol', 'absent symbols'),
         (contract_diffs, 'contract diff', 'contract diffs'),
         (absent_types, 'absent declaring type', 'absent declaring types'),
         (revision_mismatches, 'revision mismatch', 'revision mismatches'),
+        (layout_mismatches, 'layout assumption mismatch', 'layout assumption mismatches'),
     )
     parts = [
         f'{count} {singular if count == 1 else plural}'
@@ -85,29 +142,54 @@ def format_finding_summary(symbol_errors, contract_errors, revision_errors):
     finding_word = 'finding' if total == 1 else 'findings'
     return f"Summary: {total} {finding_word} ({', '.join(parts)})"
 
-
 def main():
     repository = sdk_repository(ROOT)
     dump = repository / 'dump/DiffableCs'
     if not dump.is_dir():
-        raise SystemExit('PG3D-SDK dump missing. Clone https://github.com/theremila/PG3D-SDK beside this project or set PG3D_SDK_REPO.')
-    symbol_errors = check_symbols(ROOT / 'src/sdk', dump)
-    contract_errors = check_contracts(ROOT, json.loads((ROOT / 'scripts/sdk_tools/contracts.json').read_text()), dump)
-    revision_errors = []
+        raise SystemExit(
+            'PG3D-SDK dump missing. Clone https://github.com/4niss-1/PG3D-SDK '
+            'beside this project or set PG3D_SDK_REPO.'
+        )
     revision = json.loads((ROOT / 'scripts/sdk_tools/revision.json').read_text())
-    published_revision = json.loads((repository / 'revision.json').read_text())
-    if published_revision['files'] != revision['files']:
-        revision_errors.append('PG3D-SDK revision does not match the application SDK; check out the matching metadata version')
-    game = Path(os.environ.get('PG3D_GAME_DIR', str(Path.home() / '.local/share/Steam/steamapps/common/Pixel Gun 3D PC Edition')))
+    symbol_errors = check_symbols(ROOT / 'src/sdk', dump)
+    contract_errors = check_contracts(
+        ROOT,
+        json.loads((ROOT / 'scripts/sdk_tools/contracts.json').read_text()),
+        dump,
+    )
+    revision_errors = check_sdk_checkout(repository, revision.get('sdk_commit'))
+    published_revision_path = repository / 'revision.json'
+    if not published_revision_path.is_file():
+        revision_errors.append(f'{repository}: SDK revision.json is missing')
+    else:
+        published_revision = json.loads(published_revision_path.read_text())
+        if published_revision.get('files') != revision.get('files'):
+            revision_errors.append(
+                'PG3D-SDK game-file hashes do not match the application revision manifest'
+            )
+    layout_errors = check_layout_assumptions(ROOT, revision.get('layout_assumptions', []))
+    game = Path(os.environ.get(
+        'PG3D_GAME_DIR',
+        str(Path.home() / '.local/share/Steam/steamapps/common/Pixel Gun 3D PC Edition')
+    ))
     for relative, expected in revision['files'].items():
         path = game / relative
         if path.is_file() and digest(path) != expected:
-            revision_errors.append(f'{path}: game revision differs from SDK; dump and port bindings before building')
-    errors = symbol_errors + contract_errors + revision_errors
+            revision_errors.append(
+                f'{path}: game revision differs from SDK; refresh the dump and port bindings before building'
+            )
+        elif os.environ.get('PG3D_REQUIRE_GAME') == '1' and not path.is_file():
+            revision_errors.append(f'{path}: required installed-game file is missing')
+    errors = symbol_errors + contract_errors + revision_errors + layout_errors
     if errors:
-        summary = format_finding_summary(symbol_errors, contract_errors, revision_errors)
-        raise SystemExit('\n'.join(errors) + '\n' + summary)
-    print('SDK managed names and available game binaries match the recorded revision')
+        summary = format_finding_summary(
+            symbol_errors, contract_errors, revision_errors, layout_errors
+        )
+        raise SystemExit('\\n'.join(errors) + '\\n' + summary)
+    print(
+        'SDK managed names, contracts, pinned checkout, and registered runtime layouts match '
+        f'{revision["sdk_commit"]}'
+    )
 
 if __name__ == '__main__':
     main()
