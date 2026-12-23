@@ -38,7 +38,9 @@ impl Pg3dSdk {
         if domain.is_null() {
             return None;
         }
-        if !api.thread_attach(domain) {\n            return None;\n        }
+        if !api.thread_attach(domain) {
+            return None;
+        }
 
         let core_image = api.find_image(domain, "UnityEngine.CoreModule")?;
         let game_image = api.find_image(domain, "Assembly-CSharp")?;
