@@ -61,6 +61,11 @@ pub fn ensure_installed() {
             return;
         };
 
+        let sniper_shot_impulse_update_orig = optional_hook!(
+            FnPlayerUpdate,
+            sdk.player.sniper_shot_impulse_update_ptr,
+            detour_sniper_shot_impulse_update
+        );
         let player_fixed_update_orig = optional_hook!(
             FnPlayerUpdate,
             sdk.player.fixed_update_ptr,
@@ -283,6 +288,7 @@ pub fn ensure_installed() {
             hook_addrs,
             set_fov_orig,
             player_update_orig,
+            sniper_shot_impulse_update_orig,
             player_fixed_update_orig,
             shoot_rocket_orig,
             emission_originals,
@@ -391,7 +397,9 @@ pub fn ensure_installed() {
         );
         crate::core::diagnostics::record_event(|| {
             format!(
-                "[hooks] multi_shot emissions={emission_enabled:?} rockets={rocket_multi_shot_enabled}; wallbang effect={wallbang_effect_enabled} obstruction={wallbang_obstruction_enabled}"
+                "[hooks] weapon_update={} sniper_impulse_update={} multi_shot emissions={emission_enabled:?} rockets={rocket_multi_shot_enabled}; wallbang effect={wallbang_effect_enabled} obstruction={wallbang_obstruction_enabled}",
+                weapon_update_orig.is_some(),
+                sniper_shot_impulse_update_orig.is_some(),
             )
         });
         crate::game::anti_aim::set_network_available(network_enabled);

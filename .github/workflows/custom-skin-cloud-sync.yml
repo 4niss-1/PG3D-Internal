@@ -5,9 +5,15 @@ on:
     branches:
       - feature/custom-skin-cloud-sync
       - compat/il2cpp-runtime-contracts
+      - fix/**
   pull_request:
     branches:
       - main
+      - compat/il2cpp-runtime-contracts
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

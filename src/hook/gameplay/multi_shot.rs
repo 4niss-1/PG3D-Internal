@@ -34,7 +34,7 @@ fn reapply_weapon_mods(h: &HookState, weapon: Object) {
     if weapon.is_null() {
         return;
     }
-    let Some(sdk) = h.runtime.sdk() else {
+    let (Some(api), Some(sdk)) = (h.runtime.api(), h.runtime.sdk()) else {
         return;
     };
     let (weapon_cfg, player_cfg) = {
@@ -42,7 +42,7 @@ fn reapply_weapon_mods(h: &HookState, weapon: Object) {
         (cfg.weapon, cfg.player)
     };
     if weapon_cfg.any_active() || player_cfg.any_weapon_attr_active() {
-        sdk.weapon.apply_mods(weapon, &weapon_cfg, &player_cfg);
+        sdk.weapon.apply_mods(api, weapon, &weapon_cfg, &player_cfg);
     }
 }
 

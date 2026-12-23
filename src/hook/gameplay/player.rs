@@ -71,7 +71,11 @@ fn sync_local_state(h: &HookState, api: &Il2CppApi, sdk: &Pg3dSdk, this: Object)
         h.local_player_frame.store(frame, Ordering::Relaxed);
     }
     let weapon = sdk.player.current_weapon(this).unwrap_or(ptr::null_mut());
-    h.local_weapon.store(weapon as usize, Ordering::Relaxed);
+    let previous_weapon = h.local_weapon.swap(weapon as usize, Ordering::Relaxed) as Object;
+    if previous_weapon != weapon && !previous_weapon.is_null() {
+        // A retained baseline may outlive a weapon switch; restore it before tracking the new weapon.
+        sdk.weapon.restore_mods(api);
+    }
     let character = sdk.player.character(this).unwrap_or(ptr::null_mut()) as usize;
     if h.local_character.swap(character, Ordering::Relaxed) != character {
         h.air_strafer.lock().reset();
@@ -302,4 +306,36 @@ pub(super) unsafe extern "C" fn detour_shoot_rocket(
         aim_rocket_at_silent_target(h, rocket);
     }
     end_silent_cam(h, saved_cam);
+}
+
+/// Clears only the local first-person sniper impulse after the game's native update.
+pub(super) unsafe extern "C" fn detour_sniper_shot_impulse_update(
+    this: Object,
+    method_info: *const c_void,
+) {
+    let _guard = CallGuard::enter();
+    let Some(h) = HOOKS.get() else {
+        return;
+    };
+
+    if let Some(original) = h.sniper_shot_impulse_update_orig {
+        unsafe { original(this, method_info) };
+    }
+
+    if !INSTALLED.load(Ordering::Acquire) || !config::global().read().weapon.no_recoil {
+        return;
+    }
+
+    let (Some(api), Some(sdk)) = (h.runtime.api(), h.runtime.sdk()) else {
+        return;
+    };
+    let local = h.local_player.load(Ordering::Relaxed) as Object;
+    if !local.is_null()
+        && sdk.player.is_local_sniper_shot_impulse(local, this)
+        && !sdk.player.reset_sniper_shot_impulse(api, this)
+    {
+        crate::core::diagnostics::record_event(|| {
+            "[weapon.recoil] local sniper impulse reset invocation failed".into()
+        });
+    }
 }

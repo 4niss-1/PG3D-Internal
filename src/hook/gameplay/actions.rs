@@ -47,20 +47,21 @@ pub(super) fn cleanup(h: &HookState) {
     {
         return;
     }
-    if let (Some(api), Some(sdk)) = (h.runtime.api(), h.runtime.sdk())
-        && let Some(actions) = sdk.actions.as_ref()
-    {
-        let frame = sdk.unity.frame_count(api);
-        let recent = frame
-            .and_then(|frame| frame.checked_sub(h.local_player_frame.load(Ordering::Relaxed)))
-            .is_some_and(|age| (0..=1).contains(&age));
-        let local = h.local_player.load(Ordering::Relaxed) as Object;
-        if recent
-            && !local.is_null()
-            && h.auto_scoped.swap(false, Ordering::Relaxed)
-            && actions.scoped(local) == Some(true)
-        {
-            actions.toggle_scope(api, local);
+    if let (Some(api), Some(sdk)) = (h.runtime.api(), h.runtime.sdk()) {
+        sdk.weapon.restore_mods(api);
+        if let Some(actions) = sdk.actions.as_ref() {
+            let frame = sdk.unity.frame_count(api);
+            let recent = frame
+                .and_then(|frame| frame.checked_sub(h.local_player_frame.load(Ordering::Relaxed)))
+                .is_some_and(|age| (0..=1).contains(&age));
+            let local = h.local_player.load(Ordering::Relaxed) as Object;
+            if recent
+                && !local.is_null()
+                && h.auto_scoped.swap(false, Ordering::Relaxed)
+                && actions.scoped(local) == Some(true)
+            {
+                actions.toggle_scope(api, local);
+            }
         }
     }
     h.action_cleanup_done.store(true, Ordering::Release);
