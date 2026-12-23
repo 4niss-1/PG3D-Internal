@@ -303,3 +303,38 @@ pub(super) unsafe extern "C" fn detour_shoot_rocket(
     }
     end_silent_cam(h, saved_cam);
 }
+
+
+/// Clears only the local first-person sniper impulse after the game's native update.
+pub(super) unsafe extern "C" fn detour_sniper_shot_impulse_update(
+    this: Object,
+    method_info: *const c_void,
+) {
+    let _guard = CallGuard::enter();
+    let Some(h) = HOOKS.get() else {
+        return;
+    };
+
+    if let Some(original) = h.sniper_shot_impulse_update_orig {
+        unsafe { original(this, method_info) };
+    }
+
+    if !INSTALLED.load(Ordering::Acquire)
+        || !config::global().read().weapon.no_recoil
+    {
+        return;
+    }
+
+    let (Some(api), Some(sdk)) = (h.runtime.api(), h.runtime.sdk()) else {
+        return;
+    };
+    let local = h.local_player.load(Ordering::Relaxed) as Object;
+    if !local.is_null()
+        && sdk.player.is_local_sniper_shot_impulse(local, this)
+        && !sdk.player.reset_sniper_shot_impulse(api, this)
+    {
+        crate::core::diagnostics::record_event(|| {
+            "[weapon.recoil] local sniper impulse reset invocation failed".into()
+        });
+    }
+}
