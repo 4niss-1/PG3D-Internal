@@ -59,6 +59,9 @@ impl WorldSdk {
         .map(|(ns, name)| {
             let class = api.class_from_name(image, ns, name)?;
             let method = |name, arity| api.method_from_name(class, name, arity);
+            let method_sig = |name: &str, params: &[&str], ret: &str| {
+                api.method_with_signature_and_kind(class, name, params, ret, false)
+            };
             let (active, picked_up, bonus_type) = if name == "BonusItem" {
                 (
                     Some(api.field_offset(class, "isActive")?),
@@ -78,13 +81,10 @@ impl WorldSdk {
                 .then(|| api.field_offset_by_type(class, "Sounds"))
                 .flatten();
             Some(WorldClass {
-                update: method(
-                    if name == "BonusItem" {
-                        "UpdateBonus"
-                    } else {
-                        "Update"
-                    },
-                    0,
+                update: method_sig(
+                    if name == "BonusItem" { "UpdateBonus" } else { "Update" },
+                    &[],
+                    "System.Void",
                 )
                 .and_then(|m| api.method_pointer(m)),
                 dead: method("IsDead", 0),
@@ -96,20 +96,20 @@ impl WorldSdk {
                     .then(|| api.field_offset(class, "offlineMode"))
                     .flatten(),
                 always_enemy: is_mob_script,
-                maximum: method("get_maxHealth", 0),
+                maximum: method_sig("get_maxHealth", &[], "System.Single"),
                 health: api.field_offset(class, "health"),
                 sounds_off,
                 sounds_health_off: sounds_off.and(sounds_health_off),
                 body,
-                aim_collider: method("get_aimCollider", 0),
-                head_aim_collider: method("get_headAimCollider", 0),
+                aim_collider: method_sig("get_aimCollider", &[], "UnityEngine.Collider"),
+                head_aim_collider: method_sig("get_headAimCollider", &[], "UnityEngine.Collider"),
                 respawning: (name == "BonusPickup")
                     .then(|| api.field_offset(class, "isRespawning"))
                     .flatten(),
                 bonus_type,
                 active,
                 picked_up,
-                weapon_name: method("GetWeaponName", 0),
+                weapon_name: method_sig("GetWeaponName", &[], "System.String"),
             })
         });
         Self { classes }
