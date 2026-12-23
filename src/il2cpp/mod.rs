@@ -102,6 +102,8 @@ pub struct Il2CppApi {
     method_get_return_type: Option<FnMethodGetReturnType>,
     method_is_generic: Option<FnMethodIsGeneric>,
     method_is_inflated: Option<FnMethodIsInflated>,
+    // Optional runtime metadata capability retained for type inspection.
+    #[allow(dead_code)]
     type_get_type: Option<FnTypeGetType>,
     class_get_nested_types: Option<FnClassGetNestedTypes>,
     class_get_name: Option<FnClassGetName>,
