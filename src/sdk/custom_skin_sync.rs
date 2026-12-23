@@ -2,7 +2,7 @@
 //! It only submits an existing local custom-skin record; it does not construct
 //! network requests or bypass the game's normal progress/account checks.
 
-use crate::il2cpp::{Il2CppApi, Image, Method, Object};
+use crate::il2cpp::{Il2CppApi, Image, Method};
 use crate::sdk::custom_skin_request::CustomSkinSyncRequest;
 
 pub struct CustomSkinSyncSdk {
@@ -134,22 +134,24 @@ impl CustomSkinSyncSdk {
             }
         };
 
-        let Some(mut name) = api.retained_object(name_handle) else {
+        let Some(name) = api.retained_object(name_handle) else {
             api.release_object(skin_handle);
             api.release_object(name_handle);
             return Err("The managed skin name handle became invalid.".to_owned());
         };
-        let Some(mut skin) = api.retained_object(skin_handle) else {
+        let Some(skin) = api.retained_object(skin_handle) else {
             api.release_object(skin_handle);
             api.release_object(name_handle);
             return Err("The managed skin data handle became invalid.".to_owned());
         };
 
         let mut id = request.id;
+        // IL2CPP runtime_invoke expects reference-type arguments as the
+        // managed object pointer itself; value types are passed by address.
         let mut args = [
             (&mut id as *mut i64).cast(),
-            (&mut name as *mut Object).cast(),
-            (&mut skin as *mut Object).cast(),
+            name,
+            skin,
         ];
         crate::core::diagnostics::record_event(|| {
             format!(
