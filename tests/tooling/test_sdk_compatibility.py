@@ -115,7 +115,7 @@ class CompatibilityTests(unittest.TestCase):
     def test_sdk_checkout_requires_exact_commit_and_clean_tree(self):
         commit = 'a' * 40
         responses = [
-            checker.subprocess.CompletedProcess([], 0, stdout=commit + '\\n', stderr=''),
+            checker.subprocess.CompletedProcess([], 0, stdout=commit + '\n', stderr=''),
             checker.subprocess.CompletedProcess([], 0, stdout='', stderr=''),
         ]
         with patch.object(checker.subprocess, 'run', side_effect=responses):
@@ -125,8 +125,8 @@ class CompatibilityTests(unittest.TestCase):
         expected = 'a' * 40
         actual = 'b' * 40
         responses = [
-            checker.subprocess.CompletedProcess([], 0, stdout=actual + '\\n', stderr=''),
-            checker.subprocess.CompletedProcess([], 0, stdout=' M revision.json\\n', stderr=''),
+            checker.subprocess.CompletedProcess([], 0, stdout=actual + '\n', stderr=''),
+            checker.subprocess.CompletedProcess([], 0, stdout=' M revision.json\n', stderr=''),
         ]
         with patch.object(checker.subprocess, 'run', side_effect=responses):
             errors = checker.check_sdk_checkout(self.root, expected)
