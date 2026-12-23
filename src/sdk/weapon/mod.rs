@@ -100,17 +100,19 @@ impl WeaponSdk {
     pub fn resolve(api: &Il2CppApi, game_image: Image) -> Option<Self> {
         let cls = api.class_from_name(game_image, "", "WeaponSounds")?;
         let off = |name: &str| api.field_offset(cls, name);
-        let update_ptr = api
-            .method_from_name(cls, "Update", 0)
-            .and_then(|m| api.method_pointer(m));
+        let method_sig = |class, name: &str, params: &[&str], ret: &str, is_static: bool| {
+            api.method_with_signature_and_kind(class, name, params, ret, is_static)
+        };
+        let method_ptr_sig = |class, name: &str, params: &[&str], ret: &str, is_static: bool| {
+            method_sig(class, name, params, ret, is_static).and_then(|method| api.method_pointer(method))
+        };
+        let update_ptr = method_ptr_sig(cls, "Update", &[], "System.Void", false);
 
         let rocket_cls = api.class_from_name(game_image, "", "Rocket");
         let rocket_update_ptr = rocket_cls
-            .and_then(|c| api.method_from_name(c, "Update", 0))
-            .and_then(|m| api.method_pointer(m));
+            .and_then(|class| method_ptr_sig(class, "Update", &[], "System.Void", false));
         let rocket_fixed_update_ptr = rocket_cls
-            .and_then(|c| api.method_from_name(c, "FixedUpdate", 0))
-            .and_then(|m| api.method_pointer(m));
+            .and_then(|class| method_ptr_sig(class, "FixedUpdate", &[], "System.Void", false));
         let rocket_settings_off =
             rocket_cls.and_then(|c| api.field_offset_by_type(c, "RocketSettings"));
         let rocket_owner_off = rocket_cls.and_then(|c| api.field_offset(c, "与不丏且丞丗七丌不"));
@@ -120,14 +122,16 @@ impl WeaponSdk {
             rocket_cls.and_then(|c| api.field_offset(c, "丈丝专丁丘丝上且七"));
 
         let settings_cls = api.class_from_name(game_image, "", "RocketSettings");
-        let rocket_settings_get_force =
-            settings_cls.and_then(|c| api.method_from_name(c, "不丌丝丌专丏三一丐", 0));
+        let rocket_settings_get_force = settings_cls
+            .and_then(|class| method_sig(class, "不丌丝丌专丏三一丐", &[], "System.Single", false));
         let rocket_start_force_off = settings_cls.and_then(|c| api.field_offset(c, "startForce"));
         let rocket_use_gravity_off = settings_cls.and_then(|c| api.field_offset(c, "useGravity"));
-        let weapon_get_damage = api.method_with_signature(
+        let weapon_get_damage = method_sig(
             cls,
             "专丑丑丞丗丑七丈丐",
             &["System.Single", "System.Single", "System.Boolean"],
+            "System.Single",
+            false,
         );
 
         let sdk = Self {
@@ -141,8 +145,7 @@ impl WeaponSdk {
             ),
             continuous_emission_ptr: api
                 .class_from_name(game_image, "", "Player_move_c")
-                .and_then(|class| api.method_with_signature(class, "丏与丘丑丐专丅与丑", &[]))
-                .and_then(|method| api.method_pointer(method)),
+                .and_then(|class| method_ptr_sig(class, "丏与丘丑丐专丅与丑", &[], "System.Void", false)),
             rocket_wallbang: wallbang_projectile::RocketWallbangBindings::resolve(api, game_image),
             rocket_multi_shot: rocket_multi_shot::RocketMultiShotBindings::resolve(api, game_image),
             emission_ptrs: multi_shot::resolve_emissions(api, game_image),
@@ -180,7 +183,9 @@ impl WeaponSdk {
             recoil_coeff_zoom: off("recoilCoeffZoom"),
             charge_time: off("chargeTime"),
             is_charging: off("isCharging"),
-            all_renderers: api.method_with_signature(cls, "一丝丏业丛不丛不丙", &[]),
+            all_renderers: method_sig(
+                cls, "一丝丏业丛不丛不丙", &[], "UnityEngine.Renderer[]", false
+            ),
             slowdown_charge_time: off("SlowdownChargeTime"),
             is_unlimited_ammo: off("isUnlimitedAmmo"),
             ammo_in_clip: off("ammoInClip"),
