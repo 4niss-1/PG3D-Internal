@@ -27,13 +27,13 @@ impl Il2CppApi {
 
     /// Resolve a field only when its declaring type, exact managed type, and
     /// static/instance classification match the expected contract.
-    pub fn field_offset_with_type_and_kind(
+    pub fn field_with_type_and_kind(
         &self,
         klass: Class,
         name: &str,
         type_name: &str,
         is_static: bool,
-    ) -> Option<usize> {
+    ) -> Option<Field> {
         if klass.is_null() {
             return None;
         }
@@ -46,9 +46,17 @@ impl Il2CppApi {
             return None;
         }
         let ty = unsafe { (self.field_get_type)(field) };
-        if !self.type_name_matches(ty, type_name) {
-            return None;
-        }
+        self.type_name_matches(ty, type_name).then_some(field)
+    }
+
+    pub fn field_offset_with_type_and_kind(
+        &self,
+        klass: Class,
+        name: &str,
+        type_name: &str,
+        is_static: bool,
+    ) -> Option<usize> {
+        let field = self.field_with_type_and_kind(klass, name, type_name, is_static)?;
         Some(unsafe { (self.field_get_offset)(field) })
     }
 
