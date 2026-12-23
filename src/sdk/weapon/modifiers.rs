@@ -7,6 +7,8 @@ pub(super) struct WeaponModifierBaseline {
     handle: GcHandle,
     recoil_coeff_zoom: Option<f32>,
     charge_time: Option<f32>,
+    recoil_applied: bool,
+    charge_applied: bool,
 }
 
 fn write<T>(base: usize, offset: Option<usize>, val: T) {
@@ -34,16 +36,22 @@ impl WeaponSdk {
             charge_time: self
                 .charge_time
                 .map(|offset| unsafe { memory::read::<f32>(base + offset) }),
+            recoil_applied: false,
+            charge_applied: false,
         })
     }
 
     fn restore_modifier_baseline(&self, api: &Il2CppApi, baseline: WeaponModifierBaseline) {
         if let Some(weapon) = api.retained_object(baseline.handle) {
             let base = weapon as usize;
-            if let Some(value) = baseline.recoil_coeff_zoom {
+            if baseline.recoil_applied
+                && let Some(value) = baseline.recoil_coeff_zoom
+            {
                 write(base, self.recoil_coeff_zoom, value);
             }
-            if let Some(value) = baseline.charge_time {
+            if baseline.charge_applied
+                && let Some(value) = baseline.charge_time
+            {
                 write(base, self.charge_time, value);
             }
         }
@@ -95,20 +103,32 @@ impl WeaponSdk {
         }
 
         if requested {
-            if let Some(baseline) = baseline_state.as_ref()
+            if let Some(baseline) = baseline_state.as_mut()
                 && let Some(target) = api.retained_object(baseline.handle)
             {
                 let base = target as usize;
                 if weapon_cfg.no_recoil {
-                    write(base, self.recoil_coeff_zoom, 0.0_f32);
-                } else if let Some(value) = baseline.recoil_coeff_zoom {
-                    write(base, self.recoil_coeff_zoom, value);
+                    if baseline.recoil_coeff_zoom.is_some() {
+                        write(base, self.recoil_coeff_zoom, 0.0_f32);
+                        baseline.recoil_applied = true;
+                    }
+                } else if baseline.recoil_applied {
+                    if let Some(value) = baseline.recoil_coeff_zoom {
+                        write(base, self.recoil_coeff_zoom, value);
+                    }
+                    baseline.recoil_applied = false;
                 }
 
                 if weapon_cfg.instant_charge {
-                    write(base, self.charge_time, 0.0_f32);
-                } else if let Some(value) = baseline.charge_time {
-                    write(base, self.charge_time, value);
+                    if baseline.charge_time.is_some() {
+                        write(base, self.charge_time, 0.0_f32);
+                        baseline.charge_applied = true;
+                    }
+                } else if baseline.charge_applied {
+                    if let Some(value) = baseline.charge_time {
+                        write(base, self.charge_time, value);
+                    }
+                    baseline.charge_applied = false;
                 }
             }
         } else if let Some(previous) = baseline_state.take() {
