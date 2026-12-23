@@ -97,15 +97,19 @@ impl UnitySdk {
     pub fn resolve(api: &Il2CppApi, domain: Domain, core_image: Image) -> Option<Self> {
         let method =
             |cls: Option<Class>, name, args| cls.and_then(|c| api.method_from_name(c, name, args));
-        let method_sig = |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
-            cls.and_then(|class| api.method_with_signature_and_kind(class, name, params, ret, is_static))
-        };
+        let method_sig =
+            |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
+                cls.and_then(|class| {
+                    api.method_with_signature_and_kind(class, name, params, ret, is_static)
+                })
+            };
         let method_ptr = |cls: Option<Class>, name, args| {
             method(cls, name, args).and_then(|m| api.method_pointer(m))
         };
-        let method_ptr_sig = |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
-            method_sig(cls, name, params, ret, is_static).and_then(|m| api.method_pointer(m))
-        };
+        let method_ptr_sig =
+            |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
+                method_sig(cls, name, params, ret, is_static).and_then(|m| api.method_pointer(m))
+            };
         let class =
             |img: Option<Image>, ns, name| img.and_then(|i| api.class_from_name(i, ns, name));
 
@@ -130,36 +134,132 @@ impl UnitySdk {
         let rigidbody_cls = class(physics_img, "UnityEngine", "Rigidbody");
 
         Some(Self {
-            comp_get_transform: method_sig(Some(component_cls), "get_transform", &[], "UnityEngine.Transform", false)?,
-            comp_get_game_object: method_sig(Some(component_cls), "get_gameObject", &[], "UnityEngine.GameObject", false),
+            comp_get_transform: method_sig(
+                Some(component_cls),
+                "get_transform",
+                &[],
+                "UnityEngine.Transform",
+                false,
+            )?,
+            comp_get_game_object: method_sig(
+                Some(component_cls),
+                "get_gameObject",
+                &[],
+                "UnityEngine.GameObject",
+                false,
+            ),
             game_object_get_layer: method(game_object_cls, "get_layer", 0),
-            game_object_set_active: method_sig(game_object_cls, "SetActive", &["System.Boolean"], "System.Void", false),
-            game_object_get_transform: method_sig(game_object_cls, "get_transform", &[], "UnityEngine.Transform", false),
-            game_object_active: method_sig(game_object_cls, "get_activeSelf", &[], "System.Boolean", false),
-            game_object_active_hierarchy: method_sig(game_object_cls, "get_activeInHierarchy", &[], "System.Boolean", false),
+            game_object_set_active: method_sig(
+                game_object_cls,
+                "SetActive",
+                &["System.Boolean"],
+                "System.Void",
+                false,
+            ),
+            game_object_get_transform: method_sig(
+                game_object_cls,
+                "get_transform",
+                &[],
+                "UnityEngine.Transform",
+                false,
+            ),
+            game_object_active: method_sig(
+                game_object_cls,
+                "get_activeSelf",
+                &[],
+                "System.Boolean",
+                false,
+            ),
+            game_object_active_hierarchy: method_sig(
+                game_object_cls,
+                "get_activeInHierarchy",
+                &[],
+                "System.Boolean",
+                false,
+            ),
             get_components: method(game_object_cls, "GetComponentsInternal", 6),
-            transform_get_position: method_sig(Some(transform_cls), "get_position", &[], "UnityEngine.Vector3", false)?,
-            transform_set_position: method_sig(Some(transform_cls), "set_position", &["UnityEngine.Vector3"], "System.Void", false),
-            transform_get_rotation: method_sig(Some(transform_cls), "get_rotation", &[], "UnityEngine.Quaternion", false),
-            transform_set_rotation: method_sig(Some(transform_cls), "set_rotation", &["UnityEngine.Quaternion"], "System.Void", false),
+            transform_get_position: method_sig(
+                Some(transform_cls),
+                "get_position",
+                &[],
+                "UnityEngine.Vector3",
+                false,
+            )?,
+            transform_set_position: method_sig(
+                Some(transform_cls),
+                "set_position",
+                &["UnityEngine.Vector3"],
+                "System.Void",
+                false,
+            ),
+            transform_get_rotation: method_sig(
+                Some(transform_cls),
+                "get_rotation",
+                &[],
+                "UnityEngine.Quaternion",
+                false,
+            ),
+            transform_set_rotation: method_sig(
+                Some(transform_cls),
+                "set_rotation",
+                &["UnityEngine.Quaternion"],
+                "System.Void",
+                false,
+            ),
             transform_get_local_pos: api.method_from_name(transform_cls, "get_localPosition", 0),
             transform_set_local_pos: api.method_from_name(transform_cls, "set_localPosition", 1),
             transform_get_local_rot: api.method_from_name(transform_cls, "get_localRotation", 0),
             transform_set_local_rot: api.method_from_name(transform_cls, "set_localRotation", 1),
             transform_get_parent: api.method_from_name(transform_cls, "get_parent", 0),
-            screen_get_height: method_sig(Some(screen_cls), "get_height", &[], "System.Int32", true)?,
+            screen_get_height: method_sig(
+                Some(screen_cls),
+                "get_height",
+                &[],
+                "System.Int32",
+                true,
+            )?,
             text_mesh_get_text: method(class(text_img, "UnityEngine", "TextMesh"), "get_text", 0),
             shot_trace: physics_img
                 .and_then(|img| shot_trace::ShotTraceSdk::resolve(api, img, core_image)),
             wallbang_physics: physics_img
                 .and_then(|img| wallbang::WallbangPhysics::resolve(api, img, core_image)),
-            collider_get_bounds: method_sig(collider_cls, "get_bounds", &[], "UnityEngine.Bounds", false),
-            character_is_grounded: method_sig(character_cls, "get_isGrounded", &[], "System.Boolean", false),
-            character_move_ptr: method_ptr_sig(character_cls, "Move", &["UnityEngine.Vector3"], "System.Void", false),
+            collider_get_bounds: method_sig(
+                collider_cls,
+                "get_bounds",
+                &[],
+                "UnityEngine.Bounds",
+                false,
+            ),
+            character_is_grounded: method_sig(
+                character_cls,
+                "get_isGrounded",
+                &[],
+                "System.Boolean",
+                false,
+            ),
+            character_move_ptr: method_ptr_sig(
+                character_cls,
+                "Move",
+                &["UnityEngine.Vector3"],
+                "System.Void",
+                false,
+            ),
             rigidbody_get_mass: method_sig(rigidbody_cls, "get_mass", &[], "System.Single", false),
-            rigidbody_get_use_gravity: method_sig(rigidbody_cls, "get_useGravity", &[], "System.Boolean", false),
+            rigidbody_get_use_gravity: method_sig(
+                rigidbody_cls,
+                "get_useGravity",
+                &[],
+                "System.Boolean",
+                false,
+            ),
             delta_time: method_sig(time_cls, "get_deltaTime", &[], "System.Single", true),
-            fixed_delta_time: method_sig(time_cls, "get_fixedDeltaTime", &[], "System.Single", true),
+            fixed_delta_time: method_sig(
+                time_cls,
+                "get_fixedDeltaTime",
+                &[],
+                "System.Single",
+                true,
+            ),
             frame_count: method_sig(time_cls, "get_frameCount", &[], "System.Int32", true),
             behaviour_get_enabled: method(behaviour_cls, "get_enabled", 0),
             behaviour_set_enabled: method(behaviour_cls, "set_enabled", 1),
