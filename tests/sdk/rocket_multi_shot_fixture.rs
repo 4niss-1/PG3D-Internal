@@ -27,6 +27,16 @@ mod il2cpp {
         pub fn method_with_signature(&self, _: usize, _: &str, _: &[&str]) -> Option<usize> {
             Some(1)
         }
+        pub fn method_with_signature_and_kind(
+            &self,
+            class: usize,
+            name: &str,
+            parameters: &[&str],
+            _: &str,
+            _: bool,
+        ) -> Option<usize> {
+            self.method_with_signature(class, name, parameters)
+        }
         pub fn method_pointer(&self, _: usize) -> Option<*mut c_void> {
             Some(std::ptr::dangling_mut())
         }
