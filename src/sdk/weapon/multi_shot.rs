@@ -18,7 +18,13 @@ pub(super) fn resolve_emissions(
         "万专丏万不三丘丂三",
     ]
     .map(|name| {
-        let method = api.method_with_signature(class?, name, &["WeaponSounds"])?;
+        let method = api.method_with_signature_and_kind(
+            class?,
+            name,
+            &["WeaponSounds"],
+            "System.Void",
+            false,
+        )?;
         api.method_pointer(method)
     })
 }
