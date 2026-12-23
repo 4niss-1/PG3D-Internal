@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Validate managed symbols, binding contracts, runtime layout assumptions, and SDK identity."""
+import argparse
 import hashlib
 import json
 import os
@@ -143,7 +144,14 @@ def format_finding_summary(symbol_errors, contract_errors, revision_errors, layo
     finding_word = 'finding' if total == 1 else 'findings'
     return f"Summary: {total} {finding_word} ({', '.join(parts)})"
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--identity-only', action='store_true',
+                        help='check the pinned SDK, game hashes, and declared runtime layouts only')
+    parser.add_argument('--report-only', action='store_true',
+                        help='print all findings but return success; use only alongside the identity gate')
+    args = parser.parse_args(argv)
+
     repository = sdk_repository(ROOT)
     dump = repository / 'dump/DiffableCs'
     if not dump.is_dir():
@@ -152,12 +160,15 @@ def main():
             'beside this project or set PG3D_SDK_REPO.'
         )
     revision = json.loads((ROOT / 'scripts/sdk_tools/revision.json').read_text())
-    symbol_errors = check_symbols(ROOT / 'src/sdk', dump)
-    contract_errors = check_contracts(
-        ROOT,
-        json.loads((ROOT / 'scripts/sdk_tools/contracts.json').read_text()),
-        dump,
-    )
+    symbol_errors = []
+    contract_errors = []
+    if not args.identity_only:
+        symbol_errors = check_symbols(ROOT / 'src/sdk', dump)
+        contract_errors = check_contracts(
+            ROOT,
+            json.loads((ROOT / 'scripts/sdk_tools/contracts.json').read_text()),
+            dump,
+        )
     revision_errors = check_sdk_checkout(repository, revision.get('sdk_commit'))
     published_revision_path = repository / 'revision.json'
     if not published_revision_path.is_file():
@@ -186,11 +197,16 @@ def main():
         summary = format_finding_summary(
             symbol_errors, contract_errors, revision_errors, layout_errors
         )
-        raise SystemExit('\n'.join(errors) + '\n' + summary)
+        message = '\n'.join(errors) + '\n' + summary
+        if args.report_only:
+            print(message)
+            return 0
+        raise SystemExit(message)
     print(
-        'SDK managed names, contracts, pinned checkout, and registered runtime layouts match '
+        'SDK identity and runtime layouts match the pinned reference '
         f'{revision["sdk_commit"]}'
     )
+    return 0
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
