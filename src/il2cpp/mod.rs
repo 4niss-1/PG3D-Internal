@@ -304,6 +304,15 @@ impl Il2CppApi {
     /// # Safety
     /// Caller must ensure `array` is a valid IL2CPP reference array and `index < array_len(array)`.
     pub unsafe fn array_get_obj(&self, array: Object, index: usize) -> Object {
+        debug_assert!(!array.is_null());
+        debug_assert!(index < self.array_len(array));
+        if let Some(byte_len) = self.array_byte_len(array) {
+            let required = index
+                .checked_add(1)
+                .and_then(|count| count.checked_mul(std::mem::size_of::<Object>()));
+            debug_assert!(required.is_some_and(|required| required <= byte_len));
+        }
+        // x64 IL2CPP array vector offset. Kept explicit as a revision-specific layout dependency.
         let data_ptr = (array as usize + 0x20) as *const Object;
         unsafe { *data_ptr.add(index) }
     }
@@ -312,12 +321,11 @@ impl Il2CppApi {
         unsafe { (self.domain_get)() }
     }
 
-    pub fn thread_attach(&self, domain: Domain) {
-        if !domain.is_null() {
-            unsafe {
-                (self.thread_attach)(domain);
-            }
+    pub fn thread_attach(&self, domain: Domain) -> bool {
+        if domain.is_null() {
+            return false;
         }
+        !unsafe { (self.thread_attach)(domain) }.is_null()
     }
 
     pub fn find_image(&self, domain: Domain, target_name: &str) -> Option<Image> {
