@@ -31,6 +31,16 @@ impl Il2CppApi {
             _ => None,
         }
     }
+    fn method_with_signature_and_kind(
+        &self,
+        class: Class,
+        name: &str,
+        parameters: &[&str],
+        _: &str,
+        _: bool,
+    ) -> Option<Method> {
+        self.method_with_signature(class, name, parameters)
+    }
     fn field_offset(&self, _: Class, name: &str) -> Option<usize> {
         (name == "isEnable").then_some(16)
     }

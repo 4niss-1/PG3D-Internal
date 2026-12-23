@@ -68,7 +68,8 @@ printf '\nEach stage runs independently; a failure will not hide later results.\
 
 run_stage "Rust formatting" cargo fmt --check
 run_stage "Rust test-source formatting" check_test_format
-run_advisory_stage "SDK compatibility contracts" python3 scripts/check_sdk_compatibility.py
+run_stage "Pinned SDK identity and runtime layouts" python3 scripts/check_sdk_compatibility.py --identity-only
+run_advisory_stage "Managed symbols and binding contracts" python3 scripts/check_sdk_compatibility.py --report-only
 run_advisory_stage "Generated SDK references" python3 scripts/sdk_reference.py --check
 run_stage "Unit and tooling tests" ./scripts/test.sh
 run_stage "Windows release Clippy" cargo xwin clippy --release --target x86_64-pc-windows-msvc -- -D warnings

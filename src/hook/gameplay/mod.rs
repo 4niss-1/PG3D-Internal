@@ -70,6 +70,7 @@ struct HookState {
     hook_addrs: Vec<usize>,
     set_fov_orig: FnSetFov,
     player_update_orig: FnPlayerUpdate,
+    sniper_shot_impulse_update_orig: Option<FnPlayerUpdate>,
     player_fixed_update_orig: Option<FnPlayerUpdate>,
     shoot_rocket_orig: Option<FnShootRocket>,
     rocket_wallbang_callback_originals:
@@ -171,7 +172,10 @@ pub use crate::game::snapshots::snapshot_lock;
 pub use input_block::{is_cursor_unlocked, is_menu_open, set_menu_open};
 pub use install::{ensure_installed, uninstall};
 use movement::detour_character_move;
-use player::{detour_player_fixed_update, detour_player_update, detour_shoot_rocket};
+use player::{
+    detour_player_fixed_update, detour_player_update, detour_shoot_rocket,
+    detour_sniper_shot_impulse_update,
+};
 use raycasts::{detour_raycast, detour_raycast_all, detour_raycast_non_alloc};
 use targets::{
     aim_rocket_at_silent_target, auto_fire_active, begin_silent_cam, begin_silent_cam_for_target,

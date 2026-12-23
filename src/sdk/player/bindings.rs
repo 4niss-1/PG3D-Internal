@@ -4,7 +4,7 @@ impl PlayerSdk {
     pub(super) fn record_bindings(&self) {
         crate::core::diagnostics::record_event(|| {
             format!(
-                "[sdk] player view={} shot_mask={} protection={} fire_input={} animation={} weapon_model={} network_angles={}",
+                "[sdk] player view={} shot_mask={} protection={} fire_input={} animation={} weapon_model={} network_angles={} sniper_impulse={}",
                 self.rotate_view.is_some()
                     && self.pitch_view.is_some()
                     && self.control_off.is_some()
@@ -30,6 +30,9 @@ impl PlayerSdk {
                     && self.synch_player_off.is_some()
                     && self.synch_transform_off.is_some()
                     && self.stream_writing_off.is_some(),
+                self.sniper_shot_impulse_off.is_some()
+                    && self.sniper_shot_impulse_reset.is_some()
+                    && self.sniper_shot_impulse_update_ptr.is_some(),
             )
         });
         crate::core::diagnostics::record_event(|| {

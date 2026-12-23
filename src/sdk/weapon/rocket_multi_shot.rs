@@ -18,10 +18,12 @@ impl RocketMultiShotBindings {
         let iterator = api.nested_class(player, "丗丈丌东丁且业丂丛")?;
         let weapon = api.class_from_name(image, "", "WeaponSounds")?;
         Some(Self {
-            move_next_ptr: api.method_pointer(api.method_with_signature(
+            move_next_ptr: api.method_pointer(api.method_with_signature_and_kind(
                 iterator,
                 "MoveNext",
                 &[],
+                "System.Boolean",
+                false,
             )?)?,
             owner: api.field_offset(iterator, "<>4__this")?,
             state: api.field_offset(iterator, "<>1__state")?,

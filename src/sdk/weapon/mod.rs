@@ -1,5 +1,7 @@
 use std::ffi::c_void;
 
+use parking_lot::Mutex;
+
 use crate::il2cpp::{Il2CppApi, Image, Method};
 
 pub struct WeaponSdk {
@@ -44,15 +46,25 @@ pub struct WeaponSdk {
     move_scatter_coeff_zoom: Option<usize>,
     tek_koof: Option<usize>,
     up_koof_fire: Option<usize>,
+    down_koof_first: Option<usize>,
+    down_koof: Option<usize>,
     up_koof_fire_zoom: Option<usize>,
+    down_koof_first_zoom: Option<usize>,
+    down_koof_zoom: Option<usize>,
+    instant_horizontal_move_scatter: Option<usize>,
+    instant_vertical_move_scatter: Option<usize>,
+    scatter_inversion: Option<usize>,
+    instant_horizontal_move_scatter_zoom: Option<usize>,
+    instant_vertical_move_scatter_zoom: Option<usize>,
+    scatter_inversion_zoom: Option<usize>,
     max_koof_zoom: Option<usize>,
     recoil_coeff_zoom: Option<usize>,
+    modifier_baseline: Mutex<Option<modifiers::WeaponModifierBaseline>>,
 
     // Scope & Utility
     charge_time: Option<usize>,
     is_charging: Option<usize>,
     all_renderers: Option<Method>,
-    slowdown_charge_time: Option<usize>,
     is_unlimited_ammo: Option<usize>,
     ammo_in_clip: Option<usize>,
     instant_reload: Option<usize>,
@@ -100,17 +112,20 @@ impl WeaponSdk {
     pub fn resolve(api: &Il2CppApi, game_image: Image) -> Option<Self> {
         let cls = api.class_from_name(game_image, "", "WeaponSounds")?;
         let off = |name: &str| api.field_offset(cls, name);
-        let update_ptr = api
-            .method_from_name(cls, "Update", 0)
-            .and_then(|m| api.method_pointer(m));
+        let method_sig = |class, name: &str, params: &[&str], ret: &str, is_static: bool| {
+            api.method_with_signature_and_kind(class, name, params, ret, is_static)
+        };
+        let method_ptr_sig = |class, name: &str, params: &[&str], ret: &str, is_static: bool| {
+            method_sig(class, name, params, ret, is_static)
+                .and_then(|method| api.method_pointer(method))
+        };
+        let update_ptr = method_ptr_sig(cls, "Update", &[], "System.Void", false);
 
         let rocket_cls = api.class_from_name(game_image, "", "Rocket");
-        let rocket_update_ptr = rocket_cls
-            .and_then(|c| api.method_from_name(c, "Update", 0))
-            .and_then(|m| api.method_pointer(m));
+        let rocket_update_ptr =
+            rocket_cls.and_then(|class| method_ptr_sig(class, "Update", &[], "System.Void", false));
         let rocket_fixed_update_ptr = rocket_cls
-            .and_then(|c| api.method_from_name(c, "FixedUpdate", 0))
-            .and_then(|m| api.method_pointer(m));
+            .and_then(|class| method_ptr_sig(class, "FixedUpdate", &[], "System.Void", false));
         let rocket_settings_off =
             rocket_cls.and_then(|c| api.field_offset_by_type(c, "RocketSettings"));
         let rocket_owner_off = rocket_cls.and_then(|c| api.field_offset(c, "与不丏且丞丗七丌不"));
@@ -120,14 +135,16 @@ impl WeaponSdk {
             rocket_cls.and_then(|c| api.field_offset(c, "丈丝专丁丘丝上且七"));
 
         let settings_cls = api.class_from_name(game_image, "", "RocketSettings");
-        let rocket_settings_get_force =
-            settings_cls.and_then(|c| api.method_from_name(c, "不丌丝丌专丏三一丐", 0));
+        let rocket_settings_get_force = settings_cls
+            .and_then(|class| method_sig(class, "不丌丝丌专丏三一丐", &[], "System.Single", false));
         let rocket_start_force_off = settings_cls.and_then(|c| api.field_offset(c, "startForce"));
         let rocket_use_gravity_off = settings_cls.and_then(|c| api.field_offset(c, "useGravity"));
-        let weapon_get_damage = api.method_with_signature(
+        let weapon_get_damage = method_sig(
             cls,
             "专丑丑丞丗丑七丈丐",
             &["System.Single", "System.Single", "System.Boolean"],
+            "System.Single",
+            false,
         );
 
         let sdk = Self {
@@ -141,8 +158,9 @@ impl WeaponSdk {
             ),
             continuous_emission_ptr: api
                 .class_from_name(game_image, "", "Player_move_c")
-                .and_then(|class| api.method_with_signature(class, "丏与丘丑丐专丅与丑", &[]))
-                .and_then(|method| api.method_pointer(method)),
+                .and_then(|class| {
+                    method_ptr_sig(class, "丏与丘丑丐专丅与丑", &[], "System.Void", false)
+                }),
             rocket_wallbang: wallbang_projectile::RocketWallbangBindings::resolve(api, game_image),
             rocket_multi_shot: rocket_multi_shot::RocketMultiShotBindings::resolve(api, game_image),
             emission_ptrs: multi_shot::resolve_emissions(api, game_image),
@@ -175,13 +193,44 @@ impl WeaponSdk {
             move_scatter_coeff_zoom: off("moveScatterCoeffZoom"),
             tek_koof: off("tekKoof"),
             up_koof_fire: off("upKoofFire"),
+            down_koof_first: off("downKoofFirst"),
+            down_koof: off("downKoof"),
             up_koof_fire_zoom: off("upKoofFireZoom"),
+            down_koof_first_zoom: off("downKoofFirstZoom"),
+            down_koof_zoom: off("downKoofZoom"),
+            instant_horizontal_move_scatter: off("instantHorizontalMoveScatterCoeff"),
+            instant_vertical_move_scatter: off("instantVerticalMoveScatterCoeff"),
+            scatter_inversion: off("scatterInversion"),
+            instant_horizontal_move_scatter_zoom: off("instantHorizontalMoveScatterCoeffZoom"),
+            instant_vertical_move_scatter_zoom: off("instantVerticalMoveScatterCoeffZoom"),
+            scatter_inversion_zoom: off("scatterInversionZoom"),
             max_koof_zoom: off("maxKoofZoom"),
-            recoil_coeff_zoom: off("recoilCoeffZoom"),
-            charge_time: off("chargeTime"),
-            is_charging: off("isCharging"),
-            all_renderers: api.method_with_signature(cls, "一丝丏业丛不丛不丙", &[]),
-            slowdown_charge_time: off("SlowdownChargeTime"),
+            recoil_coeff_zoom: api.field_offset_with_type_and_kind(
+                cls,
+                "recoilCoeffZoom",
+                "System.Single",
+                false,
+            ),
+            modifier_baseline: Mutex::new(None),
+            charge_time: api.field_offset_with_type_and_kind(
+                cls,
+                "chargeTime",
+                "System.Single",
+                false,
+            ),
+            is_charging: api.field_offset_with_type_and_kind(
+                cls,
+                "isCharging",
+                "System.Boolean",
+                false,
+            ),
+            all_renderers: method_sig(
+                cls,
+                "一丝丏业丛不丛不丙",
+                &[],
+                "UnityEngine.Renderer[]",
+                false,
+            ),
             is_unlimited_ammo: off("isUnlimitedAmmo"),
             ammo_in_clip: off("ammoInClip"),
             instant_reload: off("IsInstantReload"),

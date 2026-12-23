@@ -34,6 +34,16 @@ mod il2cpp {
             assert_eq!(parameters, &["丞丄丁丏下丒丕一一"]);
             (self.missing != Some("method")).then_some(3)
         }
+        pub fn method_with_signature_and_kind(
+            &self,
+            class: usize,
+            name: &str,
+            parameters: &[&str],
+            _: &str,
+            _: bool,
+        ) -> Option<usize> {
+            self.method_with_signature(class, name, parameters)
+        }
         pub fn method_pointer(&self, method: usize) -> Option<*mut c_void> {
             assert_eq!(method, 3);
             match self.missing {

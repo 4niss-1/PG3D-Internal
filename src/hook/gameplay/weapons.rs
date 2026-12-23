@@ -6,34 +6,38 @@ pub(super) unsafe extern "C" fn detour_weapon_update(this: Object, method_info: 
         return;
     };
 
-    if INSTALLED.load(Ordering::Acquire)
+    let modifier_context = if INSTALLED.load(Ordering::Acquire)
         && !this.is_null()
         && this as usize == h.local_weapon.load(Ordering::Relaxed)
-        && let Some(sdk) = h.runtime.sdk()
     {
-        let rocket_num = sdk.weapon.rocket_num(this);
-        let is_bazooka = sdk.weapon.is_bazooka(this);
-        h.registry.lock().observe_weapon(rocket_num, is_bazooka);
+        if let (Some(api), Some(sdk)) = (h.runtime.api(), h.runtime.sdk()) {
+            let rocket_num = sdk.weapon.rocket_num(this);
+            let is_bazooka = sdk.weapon.is_bazooka(this);
+            h.registry.lock().observe_weapon(rocket_num, is_bazooka);
 
-        let (weapon_cfg, player_cfg, menu_open) = {
-            let cfg = config::global().read();
-            (cfg.weapon, cfg.player, cfg.menu_open)
-        };
-        if weapon_cfg.any_active() || player_cfg.any_weapon_attr_active() {
-            sdk.weapon.apply_mods(this, &weapon_cfg, &player_cfg);
+            let (weapon_cfg, player_cfg, menu_open) = {
+                let cfg = config::global().read();
+                (cfg.weapon, cfg.player, cfg.menu_open)
+            };
+            // Run unconditionally so a disabled toggle restores its captured native value.
+            sdk.weapon.apply_mods(api, this, &weapon_cfg, &player_cfg);
+            if !menu_open
+                && player_cfg.air_strafe
+                && player_cfg.double_jump
+                && let Some(frame) = sdk.unity.frame_count(api)
+            {
+                use hudhook::windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+                let held = unsafe { GetAsyncKeyState(0x20) as u16 & 0x8000 != 0 };
+                let allowed = h.jump_gate.lock().allow_double_jump(frame, held);
+                sdk.weapon.set_double_jump(this, allowed);
+            }
+            Some((api, sdk, weapon_cfg, player_cfg))
+        } else {
+            None
         }
-        if !menu_open
-            && player_cfg.air_strafe
-            && player_cfg.double_jump
-            && let Some(api) = h.runtime.api()
-            && let Some(frame) = sdk.unity.frame_count(api)
-        {
-            use hudhook::windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
-            let held = unsafe { GetAsyncKeyState(0x20) as u16 & 0x8000 != 0 };
-            let allowed = h.jump_gate.lock().allow_double_jump(frame, held);
-            sdk.weapon.set_double_jump(this, allowed);
-        }
-    }
+    } else {
+        None
+    };
 
     let saved_cam = if INSTALLED.load(Ordering::Acquire) {
         begin_silent_cam(h)
@@ -43,6 +47,11 @@ pub(super) unsafe extern "C" fn detour_weapon_update(this: Object, method_info: 
 
     if let Some(orig) = h.weapon_update_orig {
         unsafe { orig(this, method_info) };
+    }
+
+    // WeaponSounds.Update can refresh native values, so re-apply after it as well.
+    if let Some((api, sdk, weapon_cfg, player_cfg)) = modifier_context {
+        sdk.weapon.apply_mods(api, this, &weapon_cfg, &player_cfg);
     }
 
     end_silent_cam(h, saved_cam);

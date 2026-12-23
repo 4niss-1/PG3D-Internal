@@ -24,7 +24,13 @@ impl RocketWallbangBindings {
             ("OnTriggerExit", "UnityEngine.Collider"),
         ]
         .map(|(name, parameter)| {
-            let method = api.method_with_signature(rocket, name, &[parameter])?;
+            let method = api.method_with_signature_and_kind(
+                rocket,
+                name,
+                &[parameter],
+                "System.Void",
+                false,
+            )?;
             api.method_pointer(method).filter(|ptr| !ptr.is_null())
         });
         Some(Self {

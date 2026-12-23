@@ -22,21 +22,63 @@ unsafe impl Sync for CameraSdk {}
 impl CameraSdk {
     pub fn resolve(api: &Il2CppApi, core_image: Image) -> Option<Self> {
         let camera_cls = api.class_from_name(core_image, "UnityEngine", "Camera")?;
-        let get_main = api.method_from_name(camera_cls, "get_main", 0)?;
+        let get_main = api.method_with_signature_and_kind(
+            camera_cls,
+            "get_main",
+            &[],
+            "UnityEngine.Camera",
+            true,
+        )?;
         let get_all_cameras = api.method_from_name(camera_cls, "get_allCameras", 0);
-        let get_orthographic = api.method_from_name(camera_cls, "get_orthographic", 0);
-        let get_fov = api.method_from_name(camera_cls, "get_fieldOfView", 0);
-        let set_fov = api.method_from_name(camera_cls, "set_fieldOfView", 1)?;
+        let get_orthographic = api.method_with_signature_and_kind(
+            camera_cls,
+            "get_orthographic",
+            &[],
+            "System.Boolean",
+            false,
+        );
+        let get_fov = api.method_with_signature_and_kind(
+            camera_cls,
+            "get_fieldOfView",
+            &[],
+            "System.Single",
+            false,
+        );
+        let set_fov = api.method_with_signature_and_kind(
+            camera_cls,
+            "set_fieldOfView",
+            &["System.Single"],
+            "System.Void",
+            false,
+        )?;
         let set_fov_ptr = api.method_pointer(set_fov)?;
-        let world_to_screen = api.method_from_name(camera_cls, "WorldToScreenPoint", 1)?;
+        let world_to_screen = api.method_with_signature_and_kind(
+            camera_cls,
+            "WorldToScreenPoint",
+            &["UnityEngine.Vector3"],
+            "UnityEngine.Vector3",
+            false,
+        )?;
 
         Some(Self {
             get_main,
             pre_cull_ptr: api
                 .method_from_name(camera_cls, "FireOnPreCull", 1)
                 .and_then(|m| api.method_pointer(m)),
-            get_mask: api.method_from_name(camera_cls, "get_cullingMask", 0),
-            set_mask: api.method_from_name(camera_cls, "set_cullingMask", 1),
+            get_mask: api.method_with_signature_and_kind(
+                camera_cls,
+                "get_cullingMask",
+                &[],
+                "System.Int32",
+                false,
+            ),
+            set_mask: api.method_with_signature_and_kind(
+                camera_cls,
+                "set_cullingMask",
+                &["System.Int32"],
+                "System.Void",
+                false,
+            ),
             get_all_cameras,
             get_orthographic,
             get_fov,

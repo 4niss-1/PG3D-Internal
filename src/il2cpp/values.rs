@@ -44,7 +44,7 @@ impl Il2CppApi {
     }
 
     /// Reads an `Il2CppString` (`System.String`) into a Rust `String`.
-    /// Layout on x86_64: `Il2CppObject` (0x10) + `length: i32` (0x10) + `chars: [u16]` (0x14).
+    /// Reads length and UTF-16 data through the active IL2CPP runtime exports.
     ///
     /// # Safety
     /// Caller must ensure `obj` is a valid `Il2CppString` pointer or null.
@@ -52,12 +52,14 @@ impl Il2CppApi {
         if obj.is_null() {
             return None;
         }
-        let base = obj as usize;
-        let len = unsafe { memory::read::<i32>(base + 0x10) };
+        let len = unsafe { (self.string_length?)(obj) };
         if len <= 0 || len > 128 {
             return None;
         }
-        let chars_ptr = (base + 0x14) as *const u16;
+        let chars_ptr = unsafe { (self.string_chars?)(obj) };
+        if chars_ptr.is_null() {
+            return None;
+        }
         let slice = unsafe { std::slice::from_raw_parts(chars_ptr, len as usize) };
         Some(String::from_utf16_lossy(slice))
     }

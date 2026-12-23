@@ -4,9 +4,16 @@ on:
   push:
     branches:
       - feature/custom-skin-cloud-sync
+      - compat/il2cpp-runtime-contracts
+      - fix/**
   pull_request:
     branches:
       - main
+      - compat/il2cpp-runtime-contracts
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -18,6 +25,13 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+
+      - name: Check out pinned SDK metadata
+        uses: actions/checkout@v7
+        with:
+          repository: 4niss-1/PG3D-SDK
+          ref: e933d6e5491e6577578110c0263169e5ed443628
+          path: PG3D-SDK
 
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
@@ -31,6 +45,16 @@ jobs:
 
       - name: Fetch portable test dependencies
         run: cargo fetch --locked --manifest-path tests/config/Cargo.toml
+
+      - name: Validate pinned SDK and metadata contracts
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --identity-only
+
+      - name: Report managed symbol and contract drift
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --report-only
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -47,11 +71,33 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
+      - name: Check out pinned SDK metadata
+        uses: actions/checkout@v7
+        with:
+          repository: 4niss-1/PG3D-SDK
+          ref: e933d6e5491e6577578110c0263169e5ed443628
+          path: PG3D-SDK
+
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
       - name: Install stable Rust and Windows target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
           components: rustfmt, clippy
+
+      - name: Validate pinned SDK and metadata contracts
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --identity-only
+
+      - name: Report managed symbol and contract drift
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --report-only
 
       - name: Check formatting
         run: cargo fmt --all -- --check

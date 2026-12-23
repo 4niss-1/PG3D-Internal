@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import sys
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
 import unittest
@@ -57,11 +58,25 @@ class CompatibilityTests(unittest.TestCase):
         self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
 
     def test_qualified_type_requires_its_declaring_namespace(self):
-        (self.sdk / 'player.rs').write_text('signature("PGCompany.Gui.测试类型");\n')
+        (self.sdk / 'player.rs').write_text(
+            'method_with_signature(class, "Find", &["PGCompany.Gui.测试类型"]);\n'
+        )
         path = self.dump / 'Type.cs'
         path.write_text('namespace Other;\ninternal class 测试类型 { }\n')
         self.assertEqual(len(checker.check_symbols(self.sdk, self.dump)), 1)
         path.write_text('namespace PGCompany.Gui;\ninternal class 测试类型 { }\n')
+        self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
+
+    def test_diagnostic_text_is_not_treated_as_a_managed_binding(self):
+        (self.sdk / 'player.rs').write_text(
+            'record_event(|| "[sdk] binding missing: 测试方法".into());\\n'
+        )
+        self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
+
+    def test_binding_string_inside_nested_call_is_checked(self):
+        (self.sdk / 'player.rs').write_text(
+            'method_with_signature(class, "Find", &["测试方法"]);\\n'
+        )
         self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
 
     def test_missing_declaring_type_is_reported_without_crashing(self):
@@ -83,6 +98,42 @@ class CompatibilityTests(unittest.TestCase):
             summary,
             'Summary: 5 findings (2 absent symbols, 1 contract diff, 1 absent declaring type, 1 revision mismatch)',
         )
+
+
+    def test_layout_assumption_must_be_declared(self):
+        source = self.root / 'src/il2cpp/mod.rs'
+        source.parent.mkdir(parents=True)
+        source.write_text('let data = array as usize + 0x20;\\n')
+        assumptions = [dict(source='src/il2cpp/mod.rs',
+                            expression='array as usize + 0x20', id='array-vector')]
+        self.assertEqual(checker.check_layout_assumptions(self.root, assumptions), [])
+        source.write_text('let data = array as usize + 0x24;\\n')
+        errors = checker.check_layout_assumptions(self.root, assumptions)
+        self.assertTrue(any('unregistered hardcoded object/layout offset' in error for error in errors))
+        self.assertTrue(any('declared runtime layout assumption changed' in error for error in errors))
+
+    def test_sdk_checkout_requires_exact_commit_and_clean_tree(self):
+        commit = 'a' * 40
+        responses = [
+            checker.subprocess.CompletedProcess([], 0, stdout=commit + '\n', stderr=''),
+            checker.subprocess.CompletedProcess([], 0, stdout='', stderr=''),
+        ]
+        with patch.object(checker.subprocess, 'run', side_effect=responses):
+            self.assertEqual(checker.check_sdk_checkout(self.root, commit), [])
+
+    def test_sdk_checkout_rejects_wrong_commit_and_dirty_tree(self):
+        expected = 'a' * 40
+        actual = 'b' * 40
+        responses = [
+            checker.subprocess.CompletedProcess([], 0, stdout=actual + '\n', stderr=''),
+            checker.subprocess.CompletedProcess([], 0, stdout=' M revision.json\n', stderr=''),
+        ]
+        with patch.object(checker.subprocess, 'run', side_effect=responses):
+            errors = checker.check_sdk_checkout(self.root, expected)
+        self.assertEqual(len(errors), 2)
+        self.assertIn('expected SDK commit', errors[0])
+        self.assertIn('modified tracked files', errors[1])
+
 
 
 if __name__ == '__main__':

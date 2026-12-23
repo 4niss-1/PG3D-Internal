@@ -18,9 +18,14 @@ impl WallbangBallisticBindings {
         let weapon = api.class_from_name(image, "", "WeaponSounds")?;
         // 38109271: FixedUpdate 0x2284B10; StartBullet 0x2284EE0. Win64 passes Vector3 and
         // RaycastHit value arguments indirectly; detours forward those pointers.
-        let fixed_update_ptr =
-            api.method_pointer(api.method_with_signature(bullet, "FixedUpdate", &[])?)?;
-        let start_bullet_ptr = api.method_pointer(api.method_with_signature(
+        let fixed_update_ptr = api.method_pointer(api.method_with_signature_and_kind(
+            bullet,
+            "FixedUpdate",
+            &[],
+            "System.Void",
+            false,
+        )?)?;
+        let start_bullet_ptr = api.method_pointer(api.method_with_signature_and_kind(
             bullet,
             "StartBullet",
             &[
@@ -31,6 +36,8 @@ impl WallbangBallisticBindings {
                 "System.Boolean",
                 "UnityEngine.RaycastHit",
             ],
+            "System.Void",
+            false,
         )?)?;
         if fixed_update_ptr.is_null() || start_bullet_ptr.is_null() {
             return None;

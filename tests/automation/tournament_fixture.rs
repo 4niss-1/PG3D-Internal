@@ -62,6 +62,16 @@ impl Il2CppApi {
             _ => return None,
         })
     }
+    fn method_with_signature_and_kind(
+        &self,
+        class: usize,
+        name: &str,
+        parameters: &[&str],
+        _: &str,
+        _: bool,
+    ) -> Option<Method> {
+        self.method_with_signature(class, name, parameters)
+    }
     fn method_with_signature(&self, _: usize, name: &str, _: &[&str]) -> Option<Method> {
         Some(match name {
             "U_ShowSelectModeView" => 1,

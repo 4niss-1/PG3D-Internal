@@ -11,7 +11,13 @@ impl HandlerBinding {
         Some(Self {
             button_type: api.reflection_type(class)?,
             enabled: api.field_offset(class, "isEnable")?,
-            click: api.method_with_signature(class, "DoClick", &[])?,
+            click: api.method_with_signature_and_kind(
+                class,
+                "DoClick",
+                &[],
+                "System.Void",
+                false,
+            )?,
         })
     }
 }
@@ -29,9 +35,27 @@ impl ButtonSdk {
         let go = api.class_from_name(core, "UnityEngine", "GameObject")?;
         Some(Self {
             button_type: api.reflection_type(button)?,
-            get_component: api.method_with_signature(go, "GetComponent", &["System.Type"])?,
-            enabled: api.method_with_signature(button, "get_isEnabled", &[])?,
-            click: api.method_with_signature(button, "OnClick", &[])?,
+            get_component: api.method_with_signature_and_kind(
+                go,
+                "GetComponent",
+                &["System.Type"],
+                "UnityEngine.Component",
+                false,
+            )?,
+            enabled: api.method_with_signature_and_kind(
+                button,
+                "get_isEnabled",
+                &[],
+                "System.Boolean",
+                false,
+            )?,
+            click: api.method_with_signature_and_kind(
+                button,
+                "OnClick",
+                &[],
+                "System.Void",
+                false,
+            )?,
             handler: HandlerBinding::resolve(api, game),
         })
     }

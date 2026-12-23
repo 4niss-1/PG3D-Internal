@@ -418,5 +418,68 @@
     "dump": "Assembly-CSharp/Rocket.cs",
     "member": "丈丝专丁丘丝上且七",
     "declaration": "private Rigidbody 丈丝专丁丘丝上且七; //Field offset: 0x310"
+  },
+  {
+    "role": "custom_skin_sync_progress_updater_type",
+    "source": "src/sdk/custom_skin_sync.rs",
+    "dump": "Assembly-CSharp/Progress/万丐丆丈丝丈丗专丅.cs",
+    "member": "万丐丆丈丝丈丗专丅",
+    "declaration": "internal sealed class 万丐丆丈丝丈丗专丅"
+  },
+  {
+    "role": "custom_skin_sync_singleton_accessor",
+    "source": "src/sdk/custom_skin_sync.rs",
+    "dump": "Assembly-CSharp/Progress/万丐丆丈丝丈丗专丅.cs",
+    "member": "一世丝东丒与丗且丘",
+    "declaration": "internal static 万丐丆丈丝丈丗专丅 一世丝东丒与丗且丘() { }"
+  },
+  {
+    "role": "custom_skin_sync_update_method",
+    "source": "src/sdk/custom_skin_sync.rs",
+    "dump": "Assembly-CSharp/Progress/万丐丆丈丝丈丗专丅.cs",
+    "member": "丂丈丁与丐三三丏与",
+    "declaration": "internal void 丂丈丁与丐三三丏与(long 丅丐丝与一丌丛丑丒, string 丆万丘丑七专丆七且, string 丌丆丗丙专丄东与丕) { }"
+  },
+  {
+    "role": "weapon_recoil_coeff_zoom",
+    "source": "src/sdk/weapon/mod.rs",
+    "dump": "Assembly-CSharp/WeaponSounds.cs",
+    "member": "recoilCoeffZoom",
+    "declaration": "public float recoilCoeffZoom; //Field offset: 0x138"
+  },
+  {
+    "role": "weapon_charge_time",
+    "source": "src/sdk/weapon/mod.rs",
+    "dump": "Assembly-CSharp/WeaponSounds.cs",
+    "member": "chargeTime",
+    "declaration": "public float chargeTime; //Field offset: 0x224"
+  },
+  {
+    "role": "weapon_is_charging",
+    "source": "src/sdk/weapon/mod.rs",
+    "dump": "Assembly-CSharp/WeaponSounds.cs",
+    "member": "isCharging",
+    "declaration": "public bool isCharging; //Field offset: 0x20A"
+  },
+  {
+    "role": "sniper_shot_impulse_component",
+    "source": "src/sdk/player/mod.rs",
+    "dump": "Assembly-CSharp/FirstPersonControlSharp.cs",
+    "member": "SniperShotImpulse",
+    "declaration": "private SniperShotImpulse 丄丅丁丒丂丄丞丌丝; //Field offset: 0x390"
+  },
+  {
+    "role": "sniper_shot_impulse_reset",
+    "source": "src/sdk/player/mod.rs",
+    "dump": "Assembly-CSharp/SniperShotImpulse.cs",
+    "member": "Reset",
+    "declaration": "internal void Reset() { }"
+  },
+  {
+    "role": "sniper_shot_impulse_update",
+    "source": "src/sdk/player/mod.rs",
+    "dump": "Assembly-CSharp/SniperShotImpulse.cs",
+    "member": "Update",
+    "declaration": "private void Update() { }"
   }
 ]

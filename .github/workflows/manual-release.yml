@@ -68,6 +68,18 @@ jobs:
           ref: ${{ needs.validate-tag.outputs.tag }}
           fetch-depth: 1
 
+      - name: Check out pinned SDK metadata
+        uses: actions/checkout@v7
+        with:
+          repository: 4niss-1/PG3D-SDK
+          ref: e933d6e5491e6577578110c0263169e5ed443628
+          path: PG3D-SDK
+
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -75,6 +87,16 @@ jobs:
 
       - name: Fetch config-test dependencies
         run: cargo fetch --locked --manifest-path tests/config/Cargo.toml
+
+      - name: Validate pinned SDK and metadata contracts
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --identity-only
+
+      - name: Report managed symbol and contract drift
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --report-only
 
       - name: Run formatting and portable test suite
         run: |
@@ -95,6 +117,18 @@ jobs:
         with:
           ref: ${{ needs.validate-tag.outputs.tag }}
           fetch-depth: 0
+
+      - name: Check out pinned SDK metadata
+        uses: actions/checkout@v7
+        with:
+          repository: 4niss-1/PG3D-SDK
+          ref: e933d6e5491e6577578110c0263169e5ed443628
+          path: PG3D-SDK
+
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
 
       - name: Install stable Rust and Windows target
         uses: dtolnay/rust-toolchain@stable
@@ -131,6 +165,16 @@ jobs:
           if ($checkedOut -ne $tagCommit) {
             throw "Checked-out source does not match the validated release tag."
           }
+
+      - name: Validate pinned SDK and metadata contracts
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --identity-only
+
+      - name: Report managed symbol and contract drift
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --report-only
 
       - name: Check Rust formatting
         run: cargo fmt --all -- --check

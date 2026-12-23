@@ -5,14 +5,7 @@ impl Il2CppApi {
         if object.is_null() || method.is_null() {
             return None;
         }
-        let module = memory::get_module_handle("GameAssembly.dll")?;
-        let get: unsafe extern "C" fn(Object, Method) -> Method = unsafe {
-            std::mem::transmute(memory::get_proc_address(
-                module,
-                "il2cpp_object_get_virtual_method",
-            )?)
-        };
-        let resolved = unsafe { get(object, method) };
+        let resolved = unsafe { (self.object_get_virtual_method?)(object, method) };
         (!resolved.is_null()).then_some(resolved)
     }
 
@@ -32,14 +25,52 @@ impl Il2CppApi {
         Some(unsafe { (self.field_get_offset)(field) })
     }
 
+    /// Resolve a field only when its declaring type, exact managed type, and
+    /// static/instance classification match the expected contract.
+    pub fn field_with_type_and_kind(
+        &self,
+        klass: Class,
+        name: &str,
+        type_name: &str,
+        is_static: bool,
+    ) -> Option<Field> {
+        if klass.is_null() {
+            return None;
+        }
+        let field = self.field_from_name(klass, name)?;
+        if unsafe { (self.field_get_parent?)(field) } != klass {
+            return None;
+        }
+        let flags = unsafe { (self.field_get_flags?)(field) };
+        if (flags & 0x0010 != 0) != is_static {
+            return None;
+        }
+        let ty = unsafe { (self.field_get_type)(field) };
+        self.type_name_matches(ty, type_name).then_some(field)
+    }
+
+    pub fn field_offset_with_type_and_kind(
+        &self,
+        klass: Class,
+        name: &str,
+        type_name: &str,
+        is_static: bool,
+    ) -> Option<usize> {
+        let field = self.field_with_type_and_kind(klass, name, type_name, is_static)?;
+        Some(unsafe { (self.field_get_offset)(field) })
+    }
+
     /// Finds the byte offset of the first field on `klass` whose IL2CPP type name matches `type_name`.
     /// Useful when field names are obfuscated but the field's type name is not.
     pub fn field_offset_by_type(&self, klass: Class, type_name: &str) -> Option<usize> {
+        // il2cpp_type_get_name allocates; require the matching deallocator to avoid leaking.
+        let free = self.free?;
         let mut iter: *mut c_void = ptr::null_mut();
+        let mut candidate = None;
         loop {
             let field = unsafe { (self.class_get_fields)(klass, &mut iter) };
             if field.is_null() {
-                return None;
+                return candidate;
             }
             let ty = unsafe { (self.field_get_type)(field) };
             if ty.is_null() {
@@ -55,13 +86,15 @@ impl Il2CppApi {
                             .strip_suffix(type_name)
                             .is_some_and(|prefix| prefix.ends_with('.'))
                 });
-                if let Some(free) = self.free {
-                    unsafe { free(name_ptr.cast_mut().cast()) };
-                }
+                unsafe { free(name_ptr.cast_mut().cast()) };
                 is_match
             };
             if matched {
-                return Some(unsafe { (self.field_get_offset)(field) });
+                // Do not guess when multiple fields share the same runtime type.
+                if candidate.is_some() {
+                    return None;
+                }
+                candidate = Some(unsafe { (self.field_get_offset)(field) });
             }
         }
     }
@@ -73,27 +106,54 @@ impl Il2CppApi {
         if method.is_null() { None } else { Some(method) }
     }
 
-    /// Reads `MethodInfo::methodPointer` (offset 0x0 in IL2CPP).
+    /// Reads the native entrypoint slot from the pinned x64 MethodInfo layout.
+    ///
+    /// This is not a stable exported IL2CPP API. The slot offset is therefore an
+    /// explicit ABI dependency and must remain guarded by the repository's exact
+    /// GameAssembly/global-metadata revision allowlist.
     pub fn method_pointer(&self, method: Method) -> Option<*mut c_void> {
-        if method.is_null() {
+        if method.is_null() || cfg!(not(target_pointer_width = "64")) {
             return None;
         }
-        let ptr = unsafe { *(method as *const *mut c_void) };
-        if ptr.is_null() { None } else { Some(ptr) }
+        const METHOD_INFO_METHOD_POINTER_OFFSET_X64: usize = 0;
+        let slot = unsafe {
+            (method as *const u8)
+                .add(METHOD_INFO_METHOD_POINTER_OFFSET_X64)
+                .cast::<*mut c_void>()
+        };
+        let ptr = unsafe { slot.read() };
+        (!ptr.is_null()).then_some(ptr)
     }
 }
 
 impl Il2CppApi {
+    pub fn method_return_type(&self, method: Method) -> Option<Il2CppType> {
+        if method.is_null() {
+            return None;
+        }
+        let ty = unsafe { (self.method_get_return_type?)(method) };
+        (!ty.is_null()).then_some(ty)
+    }
+
+    /// Returns the runtime discriminator for an IL2CPP metadata type.
+    #[allow(dead_code)]
+    pub fn type_kind(&self, ty: Il2CppType) -> Option<i32> {
+        if ty.is_null() {
+            return None;
+        }
+        Some(unsafe { (self.type_get_type?)(ty) })
+    }
+
+    pub fn array_byte_len(&self, array: Object) -> Option<usize> {
+        if array.is_null() {
+            return None;
+        }
+        Some(unsafe { (self.array_get_byte_length?)(array) as usize })
+    }
+
     pub fn nested_class(&self, parent: Class, name: &str) -> Option<Class> {
-        let module = memory::get_module_handle("GameAssembly.dll")?;
-        let next: unsafe extern "C" fn(Class, *mut *mut c_void) -> Class = unsafe {
-            transmute(memory::get_proc_address(
-                module,
-                "il2cpp_class_get_nested_types",
-            )?)
-        };
-        let class_name: unsafe extern "C" fn(Class) -> *const i8 =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_class_get_name")?) };
+        let next = self.class_get_nested_types?;
+        let class_name = self.class_get_name?;
         let mut iter = ptr::null_mut();
         loop {
             let class = unsafe { next(parent, &mut iter) };

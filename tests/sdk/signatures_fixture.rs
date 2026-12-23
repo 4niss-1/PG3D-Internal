@@ -6,8 +6,21 @@ type Method = *mut c_void;
 type Il2CppType = *const c_void;
 struct Il2CppApi {
     type_get_name: unsafe extern "C" fn(Il2CppType) -> *const i8,
+    free: Option<unsafe extern "C" fn(*mut c_void)>,
+    class_get_methods: Option<unsafe extern "C" fn(Class, *mut *mut c_void) -> Method>,
+    class_get_parent: Option<unsafe extern "C" fn(Class) -> Class>,
+    method_get_name: Option<unsafe extern "C" fn(Method) -> *const i8>,
+    method_get_param_count: Option<unsafe extern "C" fn(Method) -> u32>,
+    method_get_param: Option<unsafe extern "C" fn(Method, u32) -> Il2CppType>,
+    method_get_flags: Option<unsafe extern "C" fn(Method, *mut u32) -> u32>,
+    method_is_generic: Option<unsafe extern "C" fn(Method) -> bool>,
+    method_is_inflated: Option<unsafe extern "C" fn(Method) -> bool>,
 }
 impl Il2CppApi {
+    fn method_return_type(&self, method: Method) -> Option<Il2CppType> {
+        (!method.is_null()).then_some(1 as Il2CppType)
+    }
+
     fn method_from_name(&self, _class: Class, name: &str, count: i32) -> Option<Method> {
         match (name, count) {
             ("GetComponentInParent", 1) => Some(1 as Method), // T(bool), not Component(Type)
@@ -67,6 +80,30 @@ unsafe extern "C" fn count(method: Method) -> u32 {
 unsafe extern "C" fn parent(_: Class) -> Class {
     std::ptr::null_mut()
 }
+unsafe extern "C" fn method_flags(_: Method, _: *mut u32) -> u32 {
+    0
+}
+unsafe extern "C" fn method_is_generic(_: Method) -> bool {
+    false
+}
+unsafe extern "C" fn method_is_inflated(_: Method) -> bool {
+    false
+}
+
+fn fixture_api() -> Il2CppApi {
+    Il2CppApi {
+        type_get_name: type_name,
+        free: Some(free_name),
+        class_get_methods: Some(methods),
+        class_get_parent: Some(parent),
+        method_get_name: Some(method_name),
+        method_get_param_count: Some(count),
+        method_get_param: Some(parameter),
+        method_get_flags: Some(method_flags),
+        method_is_generic: Some(method_is_generic),
+        method_is_inflated: Some(method_is_inflated),
+    }
+}
 mod memory {
     use super::*;
     pub fn get_module_handle(_name: &str) -> Option<usize> {
@@ -89,9 +126,7 @@ mod signatures;
 
 #[test]
 fn selects_type_and_bool_overload_and_rejects_the_generic_bool_trap() {
-    let api = Il2CppApi {
-        type_get_name: type_name,
-    };
+    let api = fixture_api();
     let class = 1 as Class;
     // An arity-only lookup succeeds for the wrong generic overload, just as it
     // did in the failed native trace. A Type argument is not valid for it.
@@ -114,9 +149,7 @@ fn selects_type_and_bool_overload_and_rejects_the_generic_bool_trap() {
 }
 #[test]
 fn same_arity_with_wrong_parameter_types_is_not_callable() {
-    let api = Il2CppApi {
-        type_get_name: type_name,
-    };
+    let api = fixture_api();
     assert!(
         api.method_with_signature(
             1 as Class,
@@ -128,9 +161,7 @@ fn same_arity_with_wrong_parameter_types_is_not_callable() {
 }
 #[test]
 fn missing_methods_and_incomplete_metadata_fail_closed() {
-    let api = Il2CppApi {
-        type_get_name: type_name,
-    };
+    let api = fixture_api();
     for name in ["Missing", "BrokenMetadata"] {
         assert!(
             api.method_with_signature(1 as Class, name, &["System.Type", "System.Boolean"])
@@ -140,10 +171,33 @@ fn missing_methods_and_incomplete_metadata_fail_closed() {
 }
 
 #[test]
+fn strict_binding_checks_parameter_return_type_and_instance_kind() {
+    let api = fixture_api();
+    assert_eq!(
+        api.method_with_signature_and_kind(
+            1 as Class,
+            "FindObjectOfType",
+            &["System.Boolean"],
+            "System.Boolean",
+            false,
+        ),
+        Some(5 as Method)
+    );
+    assert!(
+        api.method_with_signature_and_kind(
+            1 as Class,
+            "FindObjectOfType",
+            &["System.Boolean"],
+            "System.Boolean",
+            true,
+        )
+        .is_none()
+    );
+}
+
+#[test]
 fn finds_matching_type_overload_after_bool_overload() {
-    let api = Il2CppApi {
-        type_get_name: type_name,
-    };
+    let api = fixture_api();
     assert_eq!(
         api.method_with_signature(1 as Class, "FindObjectOfType", &["System.Type"]),
         Some(4 as Method)
