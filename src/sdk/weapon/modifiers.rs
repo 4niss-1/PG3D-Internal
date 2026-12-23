@@ -92,10 +92,9 @@ impl WeaponSdk {
         if baseline_state
             .as_ref()
             .is_some_and(|previous| api.retained_object(previous.handle) != Some(weapon))
+            && let Some(previous) = baseline_state.take()
         {
-            if let Some(previous) = baseline_state.take() {
-                self.restore_modifier_baseline(api, previous);
-            }
+            self.restore_modifier_baseline(api, previous);
         }
 
         if requested && baseline_state.is_none() {
