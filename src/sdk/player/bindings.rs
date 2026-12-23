@@ -30,6 +30,9 @@ impl PlayerSdk {
                     && self.synch_player_off.is_some()
                     && self.synch_transform_off.is_some()
                     && self.stream_writing_off.is_some(),
+                self.sniper_shot_impulse_off.is_some()
+                    && self.sniper_shot_impulse_reset.is_some()
+                    && self.sniper_shot_impulse_update_ptr.is_some(),
             )
         });
         crate::core::diagnostics::record_event(|| {
