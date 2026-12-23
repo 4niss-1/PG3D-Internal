@@ -28,12 +28,12 @@ impl TournamentSdk {
         let leaderboard = class("LeaderboardView")?;
         Some(Self {
             selector: api.field_offset(tournament, "selectModeView")?,
-            show_selector: api.method_with_signature(tournament, "U_ShowSelectModeView", &[])?,
-            hide_selector: api.method_with_signature(selector, "Hide", &[])?,
+            show_selector: api.method_with_signature_and_kind(tournament, "U_ShowSelectModeView", &[], "System.Void", false)?,
+            hide_selector: api.method_with_signature_and_kind(selector, "Hide", &[], "System.Void", false)?,
             random_card: api.field_offset(selector, "randomPickCard")?,
             selected: api.field_offset(card, "selected")?,
             interact: api.field_offset(card, "canInteract")?,
-            click: api.method_with_signature(card, "U_OnClick", &[])?,
+            click: api.method_with_signature_and_kind(card, "U_OnClick", &[], "System.Void", false)?,
             leaderboard_controller: api.field_offset(tournament, "_leaderboardTabController")?,
             leaderboard_panels: [
                 api.field_offset(controller, "_twoTabsContainer")?,
@@ -42,7 +42,7 @@ impl TournamentSdk {
             leaderboard_init: api.field_offset(panel, "_leaderboardInitialize")?,
             leaderboard_view: api.field_offset(init, "_leaderboardView")?,
             collect_overlay: api.field_offset(leaderboard, "_collectFirstMatchRewardOverlay")?,
-            collect: api.method_with_signature(leaderboard, "U_CollectFirstMatchReward", &[])?,
+            collect: api.method_with_signature_and_kind(leaderboard, "U_CollectFirstMatchReward", &[], "System.Void", false)?,
         })
     }
     fn active(unity: &UnitySdk, api: &Il2CppApi, component: Object) -> Option<bool> {
