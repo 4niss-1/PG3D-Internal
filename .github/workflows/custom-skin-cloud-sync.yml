@@ -1,0 +1,66 @@
+name: Custom skin cloud sync CI
+
+on:
+  push:
+    branches:
+      - feature/custom-skin-cloud-sync
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  portable-tests:
+    name: Formatting and portable tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Fetch portable test dependencies
+        run: cargo fetch --locked --manifest-path tests/config/Cargo.toml
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run portable test suite
+        run: bash scripts/test.sh all
+
+  windows-build-and-tests:
+    name: Windows x64 tests and DLL build
+    runs-on: windows-latest
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install stable Rust and Windows target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run native unit tests
+        run: cargo test --locked --release --target $env:TARGET
+
+      - name: Run Windows release Clippy
+        run: cargo clippy --locked --release --target $env:TARGET -- -D warnings
+
+      - name: Build Windows x64 release DLL
+        run: cargo build --locked --release --target $env:TARGET

@@ -6,6 +6,21 @@ use std::{
 };
 
 impl Il2CppApi {
+    /// Returns the IL2CPP MethodAttributes.Static flag for a resolved method.
+    pub fn method_is_static(&self, method: Method) -> Option<bool> {
+        if method.is_null() {
+            return None;
+        }
+        let module = memory::get_module_handle("GameAssembly.dll")?;
+        let get_flags: unsafe extern "C" fn(Method, *mut u32) -> u32 =
+            unsafe { transmute(memory::get_proc_address(module, "il2cpp_method_get_flags")?) };
+        let mut implementation_flags = 0_u32;
+        let flags = unsafe { get_flags(method, &mut implementation_flags) };
+        Some(flags & 0x0010 != 0)
+    }
+}
+
+impl Il2CppApi {
     /// Bind only an overload whose runtime parameter types match the call ABI.
     /// In particular, generic GetComponentInParent(bool) is not the Type overload.
     pub fn method_with_signature(

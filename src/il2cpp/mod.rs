@@ -16,7 +16,19 @@ pub type Field = *mut c_void;
 pub type Method = *mut c_void;
 pub type Object = *mut c_void;
 pub type Il2CppType = *const c_void;
-pub type GcHandle = usize;
+/// Opaque Unity 6 IL2CPP GC-handle token (native `Il2CppGCHandle` is `void*`).
+///
+/// Handles are stored in the shared visual-resource cache, whose access is
+/// serialized by the existing game-state mutex. The token itself is not a
+/// Rust-owned allocation or a dereferenceable object pointer; all operations
+/// go through IL2CPP on the Unity thread.
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GcHandle(*mut c_void);
+
+// SAFETY: moving the opaque token does not access the managed object. Its
+// lifetime and all runtime operations remain controlled by the IL2CPP API.
+unsafe impl Send for GcHandle {}
 
 type FnDomainGet = unsafe extern "C" fn() -> Domain;
 type FnThreadAttach = unsafe extern "C" fn(Domain) -> *mut c_void;
@@ -40,6 +52,7 @@ type FnClassGetType = unsafe extern "C" fn(Class) -> Il2CppType;
 type FnTypeGetObject = unsafe extern "C" fn(Il2CppType) -> Object;
 type FnClassValueSize = unsafe extern "C" fn(Class, *mut u32) -> i32;
 type FnFree = unsafe extern "C" fn(*mut c_void);
+type FnStringNew = unsafe extern "C" fn(*const i8) -> Object;
 
 pub struct Il2CppApi {
     domain_get: FnDomainGet,
@@ -66,6 +79,7 @@ pub struct Il2CppApi {
     type_get_object: Option<FnTypeGetObject>,
     class_value_size: Option<FnClassValueSize>,
     free: Option<FnFree>,
+    string_new: Option<FnStringNew>,
 }
 
 impl Il2CppApi {
@@ -126,7 +140,16 @@ impl Il2CppApi {
             type_get_object: opt_sym!("il2cpp_type_get_object", FnTypeGetObject),
             class_value_size: opt_sym!("il2cpp_class_value_size", FnClassValueSize),
             free: opt_sym!("il2cpp_free", FnFree),
+            string_new: opt_sym!("il2cpp_string_new", FnStringNew),
         })
+    }
+
+    /// Allocate a managed System.String using the runtime's UTF-8 string constructor.
+    pub fn new_string(&self, value: &str) -> Option<Object> {
+        let value = CString::new(value).ok()?;
+        let create = self.string_new?;
+        let object = unsafe { create(value.as_ptr()) };
+        (!object.is_null()).then_some(object)
     }
 
     pub fn field_from_name(&self, class: Class, name: &str) -> Option<Field> {
@@ -165,7 +188,11 @@ impl Il2CppApi {
             return None;
         }
         let handle = unsafe { (self.gc_new)(object, false) };
-        if handle == 0 { None } else { Some(handle) }
+        if handle.0.is_null() {
+            None
+        } else {
+            Some(handle)
+        }
     }
     pub fn retained_object(&self, handle: GcHandle) -> Option<Object> {
         let object = unsafe { (self.gc_target)(handle) };

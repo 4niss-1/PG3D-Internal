@@ -95,20 +95,25 @@ pub(super) unsafe extern "C" fn detour_pre_cull(camera: Object, method_info: *co
     if INSTALLED.load(Ordering::Acquire)
         && let (Some(api), Some(sdk)) = (h.runtime.api(), h.runtime.sdk())
         && sdk.camera.main_camera(api) == Some(camera)
-        && let Some(frame) = sdk.unity.frame_count(api)
-        && h.local_player_frame.load(Ordering::Relaxed) == frame
     {
-        // Only use a player reference observed during this same Unity frame.
-        let player = h.local_player.load(Ordering::Relaxed) as Object;
-        if player.is_null() {
-            return;
+        // PreCull runs on Unity's main thread, including while the lobby is visible.
+        super::player::tick_custom_skin_sync(api, sdk);
+
+        if let Some(frame) = sdk.unity.frame_count(api)
+            && h.local_player_frame.load(Ordering::Relaxed) == frame
+        {
+            // Only use a player reference observed during this same Unity frame.
+            let player = h.local_player.load(Ordering::Relaxed) as Object;
+            if player.is_null() {
+                return;
+            }
+            let cfg = config::global().read().visuals;
+            let angles = *h.aa_angles.read();
+            h.third_person_state
+                .lock()
+                .update(api, sdk, player, &cfg, angles, true);
+            super::player::publish_snapshot(h, frame);
         }
-        let cfg = config::global().read().visuals;
-        let angles = *h.aa_angles.read();
-        h.third_person_state
-            .lock()
-            .update(api, sdk, player, &cfg, angles, true);
-        super::player::publish_snapshot(h, frame);
     }
 }
 

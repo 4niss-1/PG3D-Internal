@@ -1,14 +1,60 @@
 //! The render thread publishes intent; game-thread hooks read it. No engine calls.
 use crate::core::multi_shot;
 use crate::game::prediction;
+use crate::sdk::custom_skin_request::CustomSkinSyncRequest;
 use crate::unity::Vec3;
-use parking_lot::RwLock;
+use parking_lot::{Mutex, RwLock};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 const SILENT_TTL: Duration = Duration::from_millis(120);
 const MAX_SUBFRAME_COMP_SECS: f32 = 0.05;
+#[derive(Default)]
+struct CustomSkinSyncQueue {
+    pending: Option<CustomSkinSyncRequest>,
+    status: String,
+}
+
+static CUSTOM_SKIN_SYNC: OnceLock<Mutex<CustomSkinSyncQueue>> = OnceLock::new();
+
+fn custom_skin_sync_queue() -> &'static Mutex<CustomSkinSyncQueue> {
+    CUSTOM_SKIN_SYNC.get_or_init(|| {
+        Mutex::new(CustomSkinSyncQueue {
+            pending: None,
+            status: "Cloud sync is idle.".to_owned(),
+        })
+    })
+}
+
+/// Publishes a single explicit cosmetic-sync request from the render/UI thread.
+/// This function performs no Unity or IL2CPP calls.
+pub fn queue_custom_skin_sync(request: CustomSkinSyncRequest) -> Result<(), String> {
+    request.validate()?;
+    let mut queue = custom_skin_sync_queue().lock();
+    if queue.pending.is_some() {
+        return Err(
+            "A custom-skin sync request is already waiting for the game thread.".to_owned(),
+        );
+    }
+    queue.pending = Some(request);
+    queue.status = "Waiting for the game's main-thread progress updater.".to_owned();
+    Ok(())
+}
+
+/// Consumed only by a Unity main-thread hook.
+pub fn take_custom_skin_sync_request() -> Option<CustomSkinSyncRequest> {
+    custom_skin_sync_queue().lock().pending.take()
+}
+
+pub fn set_custom_skin_sync_status(status: impl Into<String>) {
+    let mut queue = custom_skin_sync_queue().lock();
+    queue.status = status.into().chars().take(512).collect();
+}
+
+pub fn custom_skin_sync_status() -> String {
+    custom_skin_sync_queue().lock().status.clone()
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct AimPoint {

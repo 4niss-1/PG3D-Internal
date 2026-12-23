@@ -2,6 +2,8 @@ pub mod actions;
 pub mod automation;
 pub mod camera;
 pub mod collections;
+pub mod custom_skin_request;
+pub mod custom_skin_sync;
 pub mod player;
 pub mod scope;
 pub mod unity;
@@ -27,6 +29,7 @@ pub struct Pg3dSdk {
     pub world: world::WorldSdk,
     pub automation: Option<AutomationSdk>,
     pub weapon_visual: Option<weapon_visual::WeaponVisualSdk>,
+    pub custom_skin_sync: Option<custom_skin_sync::CustomSkinSyncSdk>,
 }
 
 impl Pg3dSdk {
@@ -60,6 +63,7 @@ impl Pg3dSdk {
             scope: scope::ScopeSdk::resolve(api, game_image),
             weapon_visual,
             automation: AutomationSdk::resolve(api, game_image, core_image),
+            custom_skin_sync: custom_skin_sync::CustomSkinSyncSdk::resolve(api, game_image),
             unity,
             camera,
             player,

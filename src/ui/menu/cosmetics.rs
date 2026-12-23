@@ -3,7 +3,7 @@ use hudhook::imgui::{Image, MouseButton, TextureId, Ui};
 use crate::skin_library::{ApplySummary, ArmWidthMode, SkinLibrary};
 
 pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<TextureId>) {
-    ui.text_wrapped("Import PNG skins into the local library, preview them, and apply them to this game's local registry (Windows or Wine/Proton).");
+    ui.text_wrapped("Import PNG skins into the local library, preview them, and apply them to this game's local registry (Windows or Wine/Proton). A separate action can submit one existing local skin through PG3D's own cloud-progress system.");
     ui.spacing();
 
     if ui.button("Import PNG images") {
@@ -86,6 +86,11 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
         }
 
         ui.same_line();
+        if ui.button("Sync selected skin to cloud") {
+            skins.queue_selected_cloud_sync();
+        }
+
+        ui.same_line();
         if ui.button("Move up") {
             skins.move_selected(-1);
         }
@@ -161,8 +166,9 @@ pub(super) fn render(ui: &Ui, skins: &mut SkinLibrary, preview_texture: Option<T
 
     ui.separator();
     ui.text_wrapped(skins.status());
+    ui.text_wrapped(crate::game::commands::custom_skin_sync_status());
     ui.text_disabled(
-        "Local-only workflow: this tab does not contact game servers or cloud-save services.",
+        "Cloud sync submits only the selected skin already present in PG3D's local registry. The texture and registry are passed through unchanged; server acceptance is asynchronous and must be confirmed by the cloud icon in-game.",
     );
 }
 

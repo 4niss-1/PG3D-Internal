@@ -2,6 +2,31 @@ use super::*;
 use crate::il2cpp::Il2CppApi;
 use crate::sdk::Pg3dSdk;
 
+pub(super) fn tick_custom_skin_sync(api: &Il2CppApi, sdk: &Pg3dSdk) {
+    let Some(request) = commands::take_custom_skin_sync_request() else {
+        return;
+    };
+
+    let result = sdk
+        .custom_skin_sync
+        .as_ref()
+        .ok_or_else(|| {
+            "Custom-skin cloud sync is unavailable: current game bindings could not be resolved."
+                .to_owned()
+        })
+        .and_then(|sync| sync.sync_custom_skin(api, &request));
+
+    let status = match result {
+        Ok(()) => format!(
+            "The game's custom-skin progress call completed for '{}'. It may no-op when cached values already match; check the cloud icon after progress sync completes.",
+            request.name
+        ),
+        Err(error) => format!("Custom-skin cloud sync failed: {error}"),
+    };
+    commands::set_custom_skin_sync_status(status.clone());
+    crate::core::diagnostics::record_event(|| format!("[skin.cloud_sync] {}", status));
+}
+
 pub(super) unsafe extern "C" fn detour_player_update(this: Object, method_info: *const c_void) {
     let _guard = CallGuard::enter();
     let Some(h) = HOOKS.get() else {
