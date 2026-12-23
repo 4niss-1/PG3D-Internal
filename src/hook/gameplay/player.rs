@@ -71,7 +71,11 @@ fn sync_local_state(h: &HookState, api: &Il2CppApi, sdk: &Pg3dSdk, this: Object)
         h.local_player_frame.store(frame, Ordering::Relaxed);
     }
     let weapon = sdk.player.current_weapon(this).unwrap_or(ptr::null_mut());
-    h.local_weapon.store(weapon as usize, Ordering::Relaxed);
+    let previous_weapon = h.local_weapon.swap(weapon as usize, Ordering::Relaxed) as Object;
+    if previous_weapon != weapon && !previous_weapon.is_null() {
+        // A retained baseline may outlive a weapon switch; restore it before tracking the new weapon.
+        sdk.weapon.restore_mods(api);
+    }
     let character = sdk.player.character(this).unwrap_or(ptr::null_mut()) as usize;
     if h.local_character.swap(character, Ordering::Relaxed) != character {
         h.air_strafer.lock().reset();
