@@ -135,6 +135,8 @@ impl Il2CppApi {
         (!ty.is_null()).then_some(ty)
     }
 
+    /// Returns the runtime discriminator for an IL2CPP metadata type.
+    #[allow(dead_code)]
     pub fn type_kind(&self, ty: Il2CppType) -> Option<i32> {
         if ty.is_null() {
             return None;
