@@ -82,7 +82,11 @@ impl WorldSdk {
                 .flatten();
             Some(WorldClass {
                 update: method_sig(
-                    if name == "BonusItem" { "UpdateBonus" } else { "Update" },
+                    if name == "BonusItem" {
+                        "UpdateBonus"
+                    } else {
+                        "Update"
+                    },
                     &[],
                     "System.Void",
                 )
