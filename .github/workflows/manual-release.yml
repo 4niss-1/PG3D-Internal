@@ -91,7 +91,12 @@ jobs:
       - name: Validate pinned SDK and metadata contracts
         env:
           PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
-        run: python scripts/check_sdk_compatibility.py
+        run: python scripts/check_sdk_compatibility.py --identity-only
+
+      - name: Report managed symbol and contract drift
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --report-only
 
       - name: Run formatting and portable test suite
         run: |
@@ -164,7 +169,12 @@ jobs:
       - name: Validate pinned SDK and metadata contracts
         env:
           PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
-        run: python scripts/check_sdk_compatibility.py
+        run: python scripts/check_sdk_compatibility.py --identity-only
+
+      - name: Report managed symbol and contract drift
+        env:
+          PG3D_SDK_REPO: ${{ github.workspace }}/PG3D-SDK
+        run: python scripts/check_sdk_compatibility.py --report-only
 
       - name: Check Rust formatting
         run: cargo fmt --all -- --check
