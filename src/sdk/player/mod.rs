@@ -97,17 +97,19 @@ impl PlayerSdk {
         let field = |cls: Option<Class>, name| cls.and_then(|c| api.field_offset(c, name));
         let method =
             |cls: Option<Class>, name, args| cls.and_then(|c| api.method_from_name(c, name, args));
-        let method_sig = |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
-            cls.and_then(|class| {
-                api.method_with_signature_and_kind(class, name, params, ret, is_static)
-            })
-        };
+        let method_sig =
+            |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
+                cls.and_then(|class| {
+                    api.method_with_signature_and_kind(class, name, params, ret, is_static)
+                })
+            };
         let method_ptr = |cls: Option<Class>, name, args| {
             method(cls, name, args).and_then(|m| api.method_pointer(m))
         };
-        let method_ptr_sig = |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
-            method_sig(cls, name, params, ret, is_static).and_then(|m| api.method_pointer(m))
-        };
+        let method_ptr_sig =
+            |cls: Option<Class>, name: &str, params: &[&str], ret: &str, is_static: bool| {
+                method_sig(cls, name, params, ret, is_static).and_then(|m| api.method_pointer(m))
+            };
         let field_sig = |cls: Option<Class>, name: &str, ty: &str, is_static: bool| {
             cls.and_then(|class| api.field_offset_with_type_and_kind(class, name, ty, is_static))
         };
@@ -136,11 +138,22 @@ impl PlayerSdk {
 
         let sdk = Self {
             update_ptr,
-            fixed_update_ptr: method_ptr_sig(Some(player_cls), "FixedUpdate", &[], "System.Void", false),
+            fixed_update_ptr: method_ptr_sig(
+                Some(player_cls),
+                "FixedUpdate",
+                &[],
+                "System.Void",
+                false,
+            ),
             shoot_rocket_ptr: method_ptr_sig(
                 Some(player_cls),
                 "一丕万丈业三丙专丐",
-                &["Rocket", "UnityEngine.Vector3", "UnityEngine.Quaternion", "UnityEngine.Vector3"],
+                &[
+                    "Rocket",
+                    "UnityEngine.Vector3",
+                    "UnityEngine.Quaternion",
+                    "UnityEngine.Vector3",
+                ],
                 "System.Void",
                 false,
             ),
@@ -149,29 +162,53 @@ impl PlayerSdk {
             synch_transform_off: field(synch_cls, "上专七万丂丅丑七丙"),
             stream_writing_off: field(stream_cls, "丙七七丛丏下丟丙丏"),
             bullet_mask_method: method_sig(
-                Some(player_cls), "下丝丁丐丂下丛东万", &[], "System.Int32", true
+                Some(player_cls),
+                "下丝丁丐丂下丛东万",
+                &[],
+                "System.Int32",
+                true,
             ),
             pending_rockets_off: api.field_offset(player_cls, "丞世丒丆上与东丘丞"),
             is_immortal_method: method_sig(
-                Some(player_cls), "业不丏丞丟丑不万丁", &[], "System.Boolean", false
+                Some(player_cls),
+                "业不丏丞丟丑不万丁",
+                &[],
+                "System.Boolean",
+                false,
             ),
             temp_invuln_off: api.field_offset(player_cls, "丈三丙世丟丄丈专丏"),
             gui_instance_field: gui_cls.and_then(|c| {
                 api.field_with_type_and_kind(c, "丟丑丒且三丁业丞丕", "InGameGUI", true)
             }),
-            weapon_manager_field: weapon_mgr_cls
-                .and_then(|c| api.field_with_type_and_kind(c, "丂七丂专丆丅丅丝丆", "WeaponManager", true)),
-            weapon_manager_player_off: field_sig(weapon_mgr_cls, "myPlayerMoveC", "Player_move_c", false),
+            weapon_manager_field: weapon_mgr_cls.and_then(|c| {
+                api.field_with_type_and_kind(c, "丂七丂专丆丅丅丝丆", "WeaponManager", true)
+            }),
+            weapon_manager_player_off: field_sig(
+                weapon_mgr_cls,
+                "myPlayerMoveC",
+                "Player_move_c",
+                false,
+            ),
             fire_button_type: button_cls
                 .and_then(|c| api.reflection_type(c))
                 .map(|obj| obj as usize),
             right_fire_button_off: field(gui_cls, "rightFireButton"),
             get_component: method_sig(
-                game_object_cls, "GetComponent", &["System.Type"], "UnityEngine.Component", false
+                game_object_cls,
+                "GetComponent",
+                &["System.Type"],
+                "UnityEngine.Component",
+                false,
             ),
             can_fire_press: method_sig(button_cls, "CanPress", &[], "System.Boolean", false),
             get_fire_pressed: method_sig(touch_cls, "get_isPressed", &[], "System.Boolean", false),
-            set_fire_pressed: method_sig(button_cls, "SetPressed", &["System.Boolean"], "System.Void", false),
+            set_fire_pressed: method_sig(
+                button_cls,
+                "SetPressed",
+                &["System.Boolean"],
+                "System.Void",
+                false,
+            ),
             animation_parameters: [
                 "丘丝丂专丏上上东丙",
                 "丗且世丏丕上丈丟丏",
@@ -210,14 +247,10 @@ impl PlayerSdk {
             fall_mult_off: field(control_cls, "velocityDownFallMultiplier"),
             max_neg_vy_off: field(control_cls, "maxNegativeVelocityYPerFrame"),
             max_pos_vy_off: field(control_cls, "maxPositiveVelocityYPerFrame"),
-            skin_late_update_ptr: method_ptr_sig(
-                skin_cls, "LateUpdate", &[], "System.Void", false
-            ),
+            skin_late_update_ptr: method_ptr_sig(skin_cls, "LateUpdate", &[], "System.Void", false),
             animation_tps_mode_ptr: method_ptr(control_cls, "丄丝丈丆丌丑丟东丂", 0),
             animation_fps_mode_ptr: method_ptr(control_cls, "一且丕丞丟丌上且丁", 0),
-            animation_late_ptr: method_ptr_sig(
-                anim_cls, "LateUpdate", &[], "System.Void", false
-            ),
+            animation_late_ptr: method_ptr_sig(anim_cls, "LateUpdate", &[], "System.Void", false),
             skin_player_off: field(skin_cls, "playerMoveC"),
             player_animation_off: field(skin_cls, "playerAnimation"),
             model_head_off: field(anim_cls, "headBone"),
@@ -226,7 +259,11 @@ impl PlayerSdk {
                 .map(|name| field(anim_cls, name)),
             held_rig_off: field(control_cls, "playerGameObject"),
             equipped_weapon: method_sig(
-                Some(player_cls), "丝丘丞丏丗丞丞丁下", &[], "WeaponSounds", false
+                Some(player_cls),
+                "丝丘丞丏丗丞丞丁下",
+                &[],
+                "WeaponSounds",
+                false,
             ),
             player_animator_off: field(anim_cls, "animator"),
             third_animation_off: skin_cls
@@ -236,14 +273,25 @@ impl PlayerSdk {
             rotate_view: method_sig(
                 control_cls,
                 "丅专不上七且丐丁丞",
-                &["System.Single", "System.Single", "System.Boolean", "System.Boolean"],
+                &[
+                    "System.Single",
+                    "System.Single",
+                    "System.Boolean",
+                    "System.Boolean",
+                ],
                 "System.Void",
                 false,
             ),
             pitch_view: method_sig(
                 camera_cls,
                 "丒世专丏业七丗与丏",
-                &["UnityEngine.Vector2", "System.Single", "System.Boolean", "System.Boolean", "System.Boolean"],
+                &[
+                    "UnityEngine.Vector2",
+                    "System.Single",
+                    "System.Boolean",
+                    "System.Boolean",
+                    "System.Boolean",
+                ],
                 "System.Void",
                 false,
             ),
@@ -268,7 +316,13 @@ impl PlayerSdk {
             ),
             damageable_is_dead: method_sig(dmg_cls, "IsDead", &[], "System.Boolean", false),
             damageable_is_enemy_to: method(dmg_cls, "IsEnemyTo", 1),
-            damageable_get_max_health: method_sig(dmg_cls, "get_maxHealth", &[], "System.Single", false),
+            damageable_get_max_health: method_sig(
+                dmg_cls,
+                "get_maxHealth",
+                &[],
+                "System.Single",
+                false,
+            ),
             damageable_absorption_scale: method_sig(
                 dmg_cls,
                 "下万上丗丘丆丟世专",
