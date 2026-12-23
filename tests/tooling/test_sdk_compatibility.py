@@ -58,11 +58,25 @@ class CompatibilityTests(unittest.TestCase):
         self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
 
     def test_qualified_type_requires_its_declaring_namespace(self):
-        (self.sdk / 'player.rs').write_text('signature("PGCompany.Gui.测试类型");\n')
+        (self.sdk / 'player.rs').write_text(
+            'method_with_signature(class, "Find", &["PGCompany.Gui.测试类型"]);\n'
+        )
         path = self.dump / 'Type.cs'
         path.write_text('namespace Other;\ninternal class 测试类型 { }\n')
         self.assertEqual(len(checker.check_symbols(self.sdk, self.dump)), 1)
         path.write_text('namespace PGCompany.Gui;\ninternal class 测试类型 { }\n')
+        self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
+
+    def test_diagnostic_text_is_not_treated_as_a_managed_binding(self):
+        (self.sdk / 'player.rs').write_text(
+            'record_event(|| "[sdk] binding missing: 测试方法".into());\\n'
+        )
+        self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
+
+    def test_binding_string_inside_nested_call_is_checked(self):
+        (self.sdk / 'player.rs').write_text(
+            'method_with_signature(class, "Find", &["测试方法"]);\\n'
+        )
         self.assertEqual(checker.check_symbols(self.sdk, self.dump), [])
 
     def test_missing_declaring_type_is_reported_without_crashing(self):
