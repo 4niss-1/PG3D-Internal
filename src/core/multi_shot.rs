@@ -53,6 +53,20 @@ pub fn is_repeated_shot() -> bool {
     REPEATED_SHOT.get()
 }
 
+/// Checks whether an additional configured shot is still valid.
+///
+/// This policy deliberately does not depend on the Aim profile: Multi Shot is
+/// a weapon setting and should also work with the player's ordinary aim input.
+pub fn repeat_eligible(
+    count: usize,
+    is_local_player: bool,
+    is_alive: bool,
+    has_ammo: bool,
+    is_equipped_weapon: bool,
+) -> bool {
+    count > 1 && is_local_player && is_alive && has_ammo && is_equipped_weapon
+}
+
 /// Emit up to `count` synchronous shots, rechecking eligibility before each repeat.
 pub fn dispatch_shots(
     enabled: bool,
