@@ -5,14 +5,7 @@ impl Il2CppApi {
         if object.is_null() || method.is_null() {
             return None;
         }
-        let module = memory::get_module_handle("GameAssembly.dll")?;
-        let get: unsafe extern "C" fn(Object, Method) -> Method = unsafe {
-            std::mem::transmute(memory::get_proc_address(
-                module,
-                "il2cpp_object_get_virtual_method",
-            )?)
-        };
-        let resolved = unsafe { get(object, method) };
+        let resolved = unsafe { (self.object_get_virtual_method?)(object, method) };
         (!resolved.is_null()).then_some(resolved)
     }
 
@@ -35,6 +28,8 @@ impl Il2CppApi {
     /// Finds the byte offset of the first field on `klass` whose IL2CPP type name matches `type_name`.
     /// Useful when field names are obfuscated but the field's type name is not.
     pub fn field_offset_by_type(&self, klass: Class, type_name: &str) -> Option<usize> {
+        // il2cpp_type_get_name allocates; require the matching deallocator to avoid leaking.
+        let free = self.free?;
         let mut iter: *mut c_void = ptr::null_mut();
         loop {
             let field = unsafe { (self.class_get_fields)(klass, &mut iter) };
@@ -55,9 +50,7 @@ impl Il2CppApi {
                             .strip_suffix(type_name)
                             .is_some_and(|prefix| prefix.ends_with('.'))
                 });
-                if let Some(free) = self.free {
-                    unsafe { free(name_ptr.cast_mut().cast()) };
-                }
+                unsafe { free(name_ptr.cast_mut().cast()) };
                 is_match
             };
             if matched {
@@ -84,16 +77,31 @@ impl Il2CppApi {
 }
 
 impl Il2CppApi {
+    pub fn method_return_type(&self, method: Method) -> Option<Il2CppType> {
+        if method.is_null() {
+            return None;
+        }
+        let ty = unsafe { (self.method_get_return_type?)(method) };
+        (!ty.is_null()).then_some(ty)
+    }
+
+    pub fn type_kind(&self, ty: Il2CppType) -> Option<i32> {
+        if ty.is_null() {
+            return None;
+        }
+        Some(unsafe { (self.type_get_type?)(ty) })
+    }
+
+    pub fn array_byte_len(&self, array: Object) -> Option<usize> {
+        if array.is_null() {
+            return None;
+        }
+        Some(unsafe { (self.array_get_byte_length?)(array) as usize })
+    }
+
     pub fn nested_class(&self, parent: Class, name: &str) -> Option<Class> {
-        let module = memory::get_module_handle("GameAssembly.dll")?;
-        let next: unsafe extern "C" fn(Class, *mut *mut c_void) -> Class = unsafe {
-            transmute(memory::get_proc_address(
-                module,
-                "il2cpp_class_get_nested_types",
-            )?)
-        };
-        let class_name: unsafe extern "C" fn(Class) -> *const i8 =
-            unsafe { transmute(memory::get_proc_address(module, "il2cpp_class_get_name")?) };
+        let next = self.class_get_nested_types?;
+        let class_name = self.class_get_name?;
         let mut iter = ptr::null_mut();
         loop {
             let class = unsafe { next(parent, &mut iter) };
