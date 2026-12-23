@@ -10,7 +10,7 @@ import subprocess
 from sdk_tools.paths import sdk_repository
 
 ROOT = Path(__file__).resolve().parents[1]
-OFFSET_PATTERN = re.compile(r'\\+\\s*0x[0-9a-fA-F]+|\\bunwrap_or\\s*\\(\\s*0x[0-9a-fA-F]+')
+OFFSET_PATTERN = re.compile(r'\+\s*0x[0-9a-fA-F]+|\bunwrap_or\s*\(\s*0x[0-9a-fA-F]+')
 
 def digest(path):
     with path.open('rb') as stream:
@@ -22,8 +22,8 @@ def check_symbols(sdk, dump):
         for number, line in enumerate(path.read_text().splitlines(), 1):
             if line.lstrip().startswith('//'):
                 continue
-            for name in re.findall(r'"([^"\\n]*)"', line):
-                if re.search('[\\u4e00-\\u9fff]', name):
+            for name in re.findall(r'"([^"\n]*)"', line):
+                if re.search('[\u4e00-\u9fff]', name):
                     wanted.setdefault(name, []).append((path, number))
     remaining = set(wanted)
     by_symbol = {}
@@ -32,15 +32,15 @@ def check_symbols(sdk, dump):
         by_symbol.setdefault(leaf if separator else name, []).append((name, namespace))
     if not by_symbol:
         return []
-    pattern = re.compile(r'(?<!\\w)(?:' + '|'.join(
+    pattern = re.compile(r'(?<!\w)(?:' + '|'.join(
         re.escape(symbol) for symbol in sorted(by_symbol, key=len, reverse=True)
-    ) + r')(?!\\w)')
+    ) + r')(?!\w)')
     for path in dump.rglob('*.cs'):
         source = path.read_text(errors='replace')
         for match in pattern.finditer(source):
             for name, namespace in by_symbol[match.group()]:
                 if name in remaining and (not namespace or re.search(
-                    r'namespace\\s+' + re.escape(namespace) + r'\\s*[;{]', source
+                    r'namespace\s+' + re.escape(namespace) + r'\s*[;{]', source
                 )):
                     remaining.remove(name)
         if not remaining:
@@ -65,7 +65,6 @@ def check_contracts(root, contracts, dump_root=None):
     return errors
 
 def check_sdk_checkout(repository, expected_commit):
-    errors = []
     if not expected_commit or not re.fullmatch(r'[0-9a-f]{40}', expected_commit):
         return ['SDK commit pin is missing or is not a full 40-character commit SHA']
     head = subprocess.run(
@@ -73,6 +72,7 @@ def check_sdk_checkout(repository, expected_commit):
     )
     if head.returncode != 0:
         return [f'{repository}: SDK checkout is not a readable Git repository']
+    errors = []
     actual = head.stdout.strip()
     if actual != expected_commit:
         errors.append(f'{repository}: expected SDK commit {expected_commit}, found {actual}')
@@ -106,11 +106,12 @@ def check_layout_assumptions(root, assumptions):
             stripped = line.strip()
             if stripped.startswith('//'):
                 continue
-            matches = list(OFFSET_PATTERN.finditer(line))
-            for match in matches:
+            for match in OFFSET_PATTERN.finditer(line):
                 expression = match.group(0).strip()
-                if not any(source == relative and expression in allowed_expression
-                           for source, allowed_expression in allowed):
+                if not any(
+                    source == relative and expression in allowed_expression
+                    for source, allowed_expression in allowed
+                ):
                     errors.append(
                         f'{relative}:{number}: unregistered hardcoded object/layout offset: {expression}'
                     )
@@ -185,7 +186,7 @@ def main():
         summary = format_finding_summary(
             symbol_errors, contract_errors, revision_errors, layout_errors
         )
-        raise SystemExit('\\n'.join(errors) + '\\n' + summary)
+        raise SystemExit('\n'.join(errors) + '\n' + summary)
     print(
         'SDK managed names, contracts, pinned checkout, and registered runtime layouts match '
         f'{revision["sdk_commit"]}'
