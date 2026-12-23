@@ -43,6 +43,9 @@ pub struct PlayerSdk {
     hb_cur_armor_off: Option<usize>,
 
     control_off: Option<usize>,
+    sniper_shot_impulse_off: Option<usize>,
+    sniper_shot_impulse_reset: Option<Method>,
+    pub sniper_shot_impulse_update_ptr: Option<*mut c_void>,
     character_off: Option<usize>,
     camera_off: Option<usize>,
     jump_up_mult_off: Option<usize>,
@@ -127,6 +130,7 @@ impl PlayerSdk {
         let touch_cls = game_cls("", "TouchButton");
         let control_cls = game_cls("", "FirstPersonControlSharp");
         let camera_cls = game_cls("", "FirstPersonCamera");
+        let sniper_shot_impulse_cls = game_cls("", "SniperShotImpulse");
         let anim_cls = game_cls("", "PlayerAnimationWrapper");
         let third_anim_cls = game_cls("", "ThirdPersonAnimationWrapper");
         let dmg_cls = game_cls("", "PlayerDamageable");
@@ -241,6 +245,22 @@ impl PlayerSdk {
             hb_cur_health_off: field_sig(hb_cls, "不丅不丁与丛与丗丕", "System.Single", false),
             hb_cur_armor_off: field_sig(hb_cls, "七与丆丕业世七业与", "System.Single", false),
             control_off: field(skin_cls, "firstPersonControl"),
+            sniper_shot_impulse_off: control_cls
+                .and_then(|class| api.field_offset_by_type(class, "SniperShotImpulse")),
+            sniper_shot_impulse_reset: method_sig(
+                sniper_shot_impulse_cls,
+                "Reset",
+                &[],
+                "System.Void",
+                false,
+            ),
+            sniper_shot_impulse_update_ptr: method_ptr_sig(
+                sniper_shot_impulse_cls,
+                "Update",
+                &[],
+                "System.Void",
+                false,
+            ),
             character_off: field(skin_cls, "character"),
             camera_off: field(control_cls, "playerCamera"),
             jump_up_mult_off: field(control_cls, "jumpUpMultiplier"),
