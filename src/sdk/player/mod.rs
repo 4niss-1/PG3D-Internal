@@ -152,7 +152,9 @@ impl PlayerSdk {
                 Some(player_cls), "下丝丁丐丂下丛东万", &[], "System.Int32", true
             ),
             pending_rockets_off: api.field_offset(player_cls, "丞世丒丆上与东丘丞"),
-            is_immortal_method: api.method_from_name(player_cls, "业不丏丞丟丑不万丁", 0),
+            is_immortal_method: method_sig(
+                Some(player_cls), "业不丏丞丟丑不万丁", &[], "System.Boolean", false
+            ),
             temp_invuln_off: api.field_offset(player_cls, "丈三丙世丟丄丈专丏"),
             gui_instance_field: gui_cls.and_then(|c| {
                 api.field_with_type_and_kind(c, "丟丑丒且三丁业丞丕", "InGameGUI", true)
@@ -164,11 +166,12 @@ impl PlayerSdk {
                 .and_then(|c| api.reflection_type(c))
                 .map(|obj| obj as usize),
             right_fire_button_off: field(gui_cls, "rightFireButton"),
-            get_component: game_object_cls
-                .and_then(|c| api.method_with_signature(c, "GetComponent", &["System.Type"])),
-            can_fire_press: method(button_cls, "CanPress", 0),
-            get_fire_pressed: method(touch_cls, "get_isPressed", 0),
-            set_fire_pressed: method(button_cls, "SetPressed", 1),
+            get_component: method_sig(
+                game_object_cls, "GetComponent", &["System.Type"], "UnityEngine.Component", false
+            ),
+            can_fire_press: method_sig(button_cls, "CanPress", &[], "System.Boolean", false),
+            get_fire_pressed: method_sig(touch_cls, "get_isPressed", &[], "System.Boolean", false),
+            set_fire_pressed: method_sig(button_cls, "SetPressed", &["System.Boolean"], "System.Void", false),
             animation_parameters: [
                 "丘丝丂专丏上上东丙",
                 "丗且世丏丕上丈丟丏",
@@ -207,10 +210,14 @@ impl PlayerSdk {
             fall_mult_off: field(control_cls, "velocityDownFallMultiplier"),
             max_neg_vy_off: field(control_cls, "maxNegativeVelocityYPerFrame"),
             max_pos_vy_off: field(control_cls, "maxPositiveVelocityYPerFrame"),
-            skin_late_update_ptr: method_ptr(skin_cls, "LateUpdate", 0),
+            skin_late_update_ptr: method_ptr_sig(
+                skin_cls, "LateUpdate", &[], "System.Void", false
+            ),
             animation_tps_mode_ptr: method_ptr(control_cls, "丄丝丈丆丌丑丟东丂", 0),
             animation_fps_mode_ptr: method_ptr(control_cls, "一且丕丞丟丌上且丁", 0),
-            animation_late_ptr: method_ptr(anim_cls, "LateUpdate", 0),
+            animation_late_ptr: method_ptr_sig(
+                anim_cls, "LateUpdate", &[], "System.Void", false
+            ),
             skin_player_off: field(skin_cls, "playerMoveC"),
             player_animation_off: field(skin_cls, "playerAnimation"),
             model_head_off: field(anim_cls, "headBone"),
@@ -259,16 +266,16 @@ impl PlayerSdk {
                 "System.Void",
                 false,
             ),
-            damageable_is_dead: method(dmg_cls, "IsDead", 0),
+            damageable_is_dead: method_sig(dmg_cls, "IsDead", &[], "System.Boolean", false),
             damageable_is_enemy_to: method(dmg_cls, "IsEnemyTo", 1),
-            damageable_get_max_health: method(dmg_cls, "get_maxHealth", 0),
-            damageable_absorption_scale: dmg_cls.and_then(|c| {
-                api.method_with_signature(
-                    c,
-                    "下万上丗丘丆丟世专",
-                    &["System.Single", "丟下丆三丈三丞丆三", "System.Boolean"],
-                )
-            }),
+            damageable_get_max_health: method_sig(dmg_cls, "get_maxHealth", &[], "System.Single", false),
+            damageable_absorption_scale: method_sig(
+                dmg_cls,
+                "下万上丗丘丆丟世专",
+                &["System.Single", "丟下丆三丈三丞丆三", "System.Boolean"],
+                "System.Single",
+                false,
+            ),
         };
         sdk.record_bindings();
         Some(sdk)
