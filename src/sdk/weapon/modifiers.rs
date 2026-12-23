@@ -101,8 +101,9 @@ impl WeaponSdk {
         }
 
         if requested {
-            if let Some(baseline) = baseline_state.as_ref() {
-                let target = api.retained_object(baseline.handle).unwrap_or(weapon);
+            if let Some(baseline) = baseline_state.as_ref()
+                && let Some(target) = api.retained_object(baseline.handle)
+            {
                 let base = target as usize;
                 if weapon_cfg.no_recoil {
                     write(base, self.recoil_coeff_zoom, 0.0_f32);
