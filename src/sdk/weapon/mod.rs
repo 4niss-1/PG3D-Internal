@@ -1,5 +1,7 @@
 use std::ffi::c_void;
 
+use parking_lot::Mutex;
+
 use crate::il2cpp::{Il2CppApi, Image, Method};
 
 pub struct WeaponSdk {
@@ -47,12 +49,12 @@ pub struct WeaponSdk {
     up_koof_fire_zoom: Option<usize>,
     max_koof_zoom: Option<usize>,
     recoil_coeff_zoom: Option<usize>,
+    modifier_baseline: Mutex<Option<modifiers::WeaponModifierBaseline>>,
 
     // Scope & Utility
     charge_time: Option<usize>,
     is_charging: Option<usize>,
     all_renderers: Option<Method>,
-    slowdown_charge_time: Option<usize>,
     is_unlimited_ammo: Option<usize>,
     ammo_in_clip: Option<usize>,
     instant_reload: Option<usize>,
@@ -184,6 +186,7 @@ impl WeaponSdk {
             up_koof_fire_zoom: off("upKoofFireZoom"),
             max_koof_zoom: off("maxKoofZoom"),
             recoil_coeff_zoom: off("recoilCoeffZoom"),
+            modifier_baseline: Mutex::new(None),
             charge_time: off("chargeTime"),
             is_charging: off("isCharging"),
             all_renderers: method_sig(
@@ -193,7 +196,6 @@ impl WeaponSdk {
                 "UnityEngine.Renderer[]",
                 false,
             ),
-            slowdown_charge_time: off("SlowdownChargeTime"),
             is_unlimited_ammo: off("isUnlimitedAmmo"),
             ammo_in_clip: off("ammoInClip"),
             instant_reload: off("IsInstantReload"),
