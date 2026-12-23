@@ -19,7 +19,11 @@ impl WallbangBallisticBindings {
         // 38109271: FixedUpdate 0x2284B10; StartBullet 0x2284EE0. Win64 passes Vector3 and
         // RaycastHit value arguments indirectly; detours forward those pointers.
         let fixed_update_ptr = api.method_pointer(api.method_with_signature_and_kind(
-            bullet, "FixedUpdate", &[], "System.Void", false
+            bullet,
+            "FixedUpdate",
+            &[],
+            "System.Void",
+            false,
         )?)?;
         let start_bullet_ptr = api.method_pointer(api.method_with_signature_and_kind(
             bullet,
