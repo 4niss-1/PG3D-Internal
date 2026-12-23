@@ -17,8 +17,13 @@ impl WallbangEffectBindings {
         let player = api.class_from_name(image, "", "Player_move_c")?;
         let effects = api.class_from_name(image, "", "下且且丒不且丈丗丐")?;
         // Verified instance bool query: RVA 0xA1D360 in revision 38109271. Resolve the enum overload, never bind by arity alone.
-        let query =
-            api.method_with_signature(effects, "下丙且东业丏丅三不", &["丞丄丁丏下丒丕一一"])?;
+        let query = api.method_with_signature_and_kind(
+            effects,
+            "下丙且东业丏丅三不",
+            &["丞丄丁丏下丒丕一一"],
+            "System.Boolean",
+            false,
+        )?;
         let query_ptr = api.method_pointer(query)?;
         if query_ptr.is_null() {
             return None;
